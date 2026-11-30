@@ -41,7 +41,19 @@ copy of the same settings.
   `build:` prefix, and keeps Renovate's `pip_requirements` and
   `pip-compile` managers off every file under `python/`, where the
   generated locks live, and under any `testdata/` folder, where a test's
-  sample requirements file is never installed.
+  sample requirements file is never installed. For a Node app made from
+  the template's Node layer, it puts `engines.node` in `app/package.json`
+  in the "DHI Node" group, which the app's own rule gives its
+  `dhi.io/node` images, holds a pnpm major for Dependency Dashboard
+  approval, and has a pnpm update run `go run ./cmd/divbast-pins`, which
+  moves the Containerfile's pnpm pin with it. Its `dhi.io/node` rules
+  name the template's layer alone, since other images build frontends on
+  DHI's Node and follow its majors on their own. It also moves oci-image-template's Python and Node layers' own
+  pins, under `layers/`, which no other repository has: the Python
+  layer's `pins.txt` and `requirements.in`, each layer's toolchain
+  packages, and, through each layer's own `divbast-pins` in the same pull
+  request, the Python layer's locks and the Node layer's pnpm pin.
+  divbast/ci's Renovate allows each of those commands.
 
 ## Using them
 
