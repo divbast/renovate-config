@@ -1,5 +1,22 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "oci-image-template's Python layer: each package==version line of layers/python/python/pins.txt and requirements.in, from PyPI, as a Python app's own manager reads its python/pins.txt. Its locks are generated from them by the layer's own command, in the same pull request. No repository but the template has these paths; an app that moves the layer to its root adds its own manager for python/pins.txt, as SABnzbd's renovate.json does, and extends the renovate-bounds.json its divbast-pins writes. The template extends the layer's none: its pins.txt and requirements.in hold no pin, so the bounds hold no rule.",
+      "managerFilePatterns": ["/^layers/python/python/(pins\\.txt|requirements\\.in)$/"],
+      "matchStrings": ["(?<depName>[A-Za-z0-9][A-Za-z0-9._-]*)==(?<currentValue>\\S+)"],
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
+      "description": "oci-image-template's Python and Node layers: the packages each toolchain stage installs, each pinned name=version on a line of its own, to Docker Hardened Images' own build, from DHI's own Debian repository, whose amd64 and arm64 indexes carry the same versions; the Node layer's sit in a commented block until an app enables it. DHI deletes a superseded build, so a pin left behind fails the build until this moves it. The Node layer's headers package is not one of these: its block reads that package's name and version from the -dev image's own Node. No repository but the template has these paths; an app that moves a layer to its root adds its own manager, as SABnzbd's and Seerr's do.",
+      "managerFilePatterns": ["/^layers/(python|node)/Containerfile$/"],
+      "matchStrings": [" (?<depName>[a-z0-9][a-z0-9.+-]*)=(?<currentValue>[0-9][^\\s=;]*) \\\\"],
+      "datasourceTemplate": "deb",
+      "registryUrlTemplate": "https://dhi.io/deb/debian/main?suite=trixie&components=main&binaryArch=amd64"
+    }
+  ],
   "packageRules": [
     {
       "description": "The shared FrankenPHP builder image, which every app consumes.",
@@ -27,10 +44,102 @@
       "groupName": "DHI Python"
     },
     {
+      "description": "oci-image-template's Node layer: DHI's Node runtime and its -dev image move together. A native module is built against the -dev image's Node headers and loaded by the runtime's Node, so the two must be the same release. Renovate opens one pull request for a new tag of both, but one for each image's digest when DHI rebuilds a tag. It names the layer's Containerfile alone, since other images build frontends on DHI's Node -dev image and follow its majors on their own. An app that moves the layer to its root adds this group to its own renovate.json, with no allowedVersions, and holds the images to the Node majors its engines.node admits through a renovate-bounds.json its divbast-pins writes from engines.node, which its renovate.json extends, as Seerr's does; never by a fixed regex, which a new engines.node would leave behind.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["dhi.io/node"],
+      "matchFileNames": ["layers/node/Containerfile"],
+      "groupName": "DHI Node",
+      "commitMessagePrefix": "build:"
+    },
+    {
+      "description": "The Node a Node app's package.json admits in engines.node moves with DHI's Node images, in the DHI Node group's pull request: its test/packagejson fails when the images run a Node engines.node does not admit, so a new Node and a new engines.node apart are each red. The two paths are the Node layer's package.json, in oci-image-template, and an app's once it moves the layer to its root; no other package.json is a Node layer's.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["engines"],
+      "matchDepNames": ["node"],
+      "matchFileNames": ["app/package.json", "layers/node/app/package.json"],
+      "groupName": "DHI Node",
+      "commitMessagePrefix": "build:"
+    },
+    {
+      "description": "A Node major in oci-image-template's Node layer is due only when the demo's engines.node admits it, so it waits for approval on the Dependency Dashboard, as a .NET major does; the layer's native block reads its headers package from the -dev image, so the major needs nothing else. An app that moves the layer holds its images to the majors its engines.node admits through its own renovate-bounds.json instead.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["dhi.io/node"],
+      "matchFileNames": ["layers/node/Containerfile"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "The engines.node major in a Node layer's package.json waits with the images', in the same group.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["engines"],
+      "matchDepNames": ["node"],
+      "matchFileNames": ["app/package.json", "layers/node/app/package.json"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "The pnpm a Node layer's package.json names in packageManager is the one its Containerfile pins, by version and sha512, and its build runs no other; and its engines.node gives the renovate-bounds.json that holds its DHI Node images to the majors it admits. A new pnpm, or a new engines.node, moves the pin or the bound with it, written by the repository's own command, which ci's Renovate allows. At an app's root that is go run ./cmd/divbast-pins.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["packageManager", "engines"],
+      "matchDepNames": ["pnpm", "node"],
+      "matchFileNames": ["app/package.json"],
+      "commitMessagePrefix": "build:",
+      "postUpgradeTasks": {
+        "commands": ["go run ./cmd/divbast-pins"],
+        "fileFilters": ["Containerfile", "renovate-bounds.json"],
+        "executionMode": "branch",
+        "installTools": { "golang": {} }
+      }
+    },
+    {
+      "description": "The same in oci-image-template, whose Node layer keeps its command, pin and bound in layers/node until an app moves them: go run ./layers/node/cmd/divbast-pins -C layers/node, which ci's Renovate allows too.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["packageManager", "engines"],
+      "matchDepNames": ["pnpm", "node"],
+      "matchFileNames": ["layers/node/app/package.json"],
+      "commitMessagePrefix": "build:",
+      "postUpgradeTasks": {
+        "commands": ["go run ./layers/node/cmd/divbast-pins -C layers/node"],
+        "fileFilters": ["layers/node/Containerfile", "layers/node/renovate-bounds.json"],
+        "executionMode": "branch",
+        "installTools": { "golang": {} }
+      }
+    },
+    {
+      "description": "A pnpm major waits for approval on the Dependency Dashboard: each major has changed the settings that keep pnpm from fetching and running another pnpm, and a Node layer's build/containerfile_test.go fails a major whose settings nobody has read.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["packageManager"],
+      "matchDepNames": ["pnpm"],
+      "matchFileNames": ["app/package.json", "layers/node/app/package.json"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "Subject prefix for a Python package a repository's own regex manager pins, such as each line of python/pins.txt: the image's locks are generated from those pins, so each is an input of the image's build. A custom manager cannot carry commitMessagePrefix.",
       "matchManagers": ["custom.regex"],
       "matchDatasources": ["pypi"],
       "commitMessagePrefix": "build:"
+    },
+    {
+      "description": "In oci-image-template's Python layer, a pin of pins.txt or requirements.in, or a new DHI Python, moves the locks with it: they are generated for the image's Python and from the pins by the layer's own command, go run ./layers/python/cmd/divbast-pins -C layers/python, which ci's Renovate allows. The locks' header and the wheels a build backend is locked to name the Python, so a new Python minor leaves them stale until it runs.",
+      "matchFileNames": ["layers/python/python/pins.txt", "layers/python/python/requirements.in", "layers/python/Containerfile"],
+      "matchDatasources": ["pypi", "docker"],
+      "matchPackageNames": ["!dhi.io/golang"],
+      "postUpgradeTasks": {
+        "commands": ["go run ./layers/python/cmd/divbast-pins -C layers/python"],
+        "fileFilters": ["layers/python/python/**"],
+        "executionMode": "branch",
+        "installTools": { "golang": {} }
+      }
+    },
+    {
+      "description": "The template layers' toolchain packages move together, in one pull request, and merge once every check passes, as an app's DHI build packages do.",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["deb"],
+      "matchFileNames": ["layers/python/Containerfile", "layers/node/Containerfile"],
+      "groupName": "DHI build packages",
+      "commitMessagePrefix": "build:",
+      "automerge": true
     },
     {
       "description": "Renovate's own Python managers never edit a file under python/, or a test file under a testdata folder. The locks under python/ are generated by the repository's own command, with a sha256 for every file, so an edit of one line would leave a lock out of step with what it was generated from. Their packages move through the pins and the app's own version instead. A requirements file under testdata, such as the sample list the pins tool's tests read, is not installed anywhere, so an update of it changes no image.",
