@@ -78,29 +78,29 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "The pnpm a Node layer's package.json names in packageManager is the one its Containerfile pins, by version and sha512, and its build runs no other: a new pnpm moves that pin with it, written by the repository's own command, which ci's Renovate allows. At an app's root that is go run ./cmd/divbast-pins.",
+      "description": "The pnpm a Node layer's package.json names in packageManager is the one its Containerfile pins, by version and sha512, and its build runs no other; and its engines.node gives the renovate-bounds.json that holds its DHI Node images to the majors it admits. A new pnpm, or a new engines.node, moves the pin or the bound with it, written by the repository's own command, which ci's Renovate allows. At an app's root that is go run ./cmd/divbast-pins.",
       "matchManagers": ["npm"],
-      "matchDepTypes": ["packageManager"],
-      "matchDepNames": ["pnpm"],
+      "matchDepTypes": ["packageManager", "engines"],
+      "matchDepNames": ["pnpm", "node"],
       "matchFileNames": ["app/package.json"],
       "commitMessagePrefix": "build:",
       "postUpgradeTasks": {
         "commands": ["go run ./cmd/divbast-pins"],
-        "fileFilters": ["Containerfile"],
+        "fileFilters": ["Containerfile", "renovate-bounds.json"],
         "executionMode": "branch",
         "installTools": { "golang": {} }
       }
     },
     {
-      "description": "The same in oci-image-template, whose Node layer keeps its command and pin in layers/node until an app moves them: go run ./layers/node/cmd/divbast-pins -C layers/node, which ci's Renovate allows too.",
+      "description": "The same in oci-image-template, whose Node layer keeps its command, pin and bound in layers/node until an app moves them: go run ./layers/node/cmd/divbast-pins -C layers/node, which ci's Renovate allows too.",
       "matchManagers": ["npm"],
-      "matchDepTypes": ["packageManager"],
-      "matchDepNames": ["pnpm"],
+      "matchDepTypes": ["packageManager", "engines"],
+      "matchDepNames": ["pnpm", "node"],
       "matchFileNames": ["layers/node/app/package.json"],
       "commitMessagePrefix": "build:",
       "postUpgradeTasks": {
         "commands": ["go run ./layers/node/cmd/divbast-pins -C layers/node"],
-        "fileFilters": ["layers/node/Containerfile"],
+        "fileFilters": ["layers/node/Containerfile", "layers/node/renovate-bounds.json"],
         "executionMode": "branch",
         "installTools": { "golang": {} }
       }

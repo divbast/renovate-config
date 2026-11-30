@@ -46,16 +46,17 @@ copy of the same settings.
   the "DHI Node" group, which the app's own rule gives its `dhi.io/node`
   images, held to the majors `engines.node` admits by the
   `renovate-bounds.json` the app's `divbast-pins` writes, as Seerr's is,
-  holds a pnpm major for Dependency Dashboard approval, and has a pnpm
-  update run `go run ./cmd/divbast-pins`, which moves the Containerfile's
-  pnpm pin with it. Its `dhi.io/node` rules name the template's layer
-  alone, since other images build frontends on DHI's Node and follow its
-  majors on their own. It also moves oci-image-template's Python and Node
-  layers' own pins, under `layers/`, which no other repository has: the
-  Python layer's `pins.txt` and `requirements.in`, each layer's toolchain
-  packages, and, through each layer's own `divbast-pins` in the same pull
-  request, the Python layer's locks and the Node layer's pnpm pin.
-  divbast/ci's Renovate allows each of those commands.
+  holds a pnpm major for Dependency Dashboard approval, and has a pnpm or
+  `engines.node` update run `go run ./cmd/divbast-pins`, which moves the
+  Containerfile's pnpm pin, or the bounds file, with it. Its `dhi.io/node`
+  rules name the template's layer alone, since other images build frontends
+  on DHI's Node and follow its majors on their own. It also moves
+  oci-image-template's Python and Node layers' own pins, under `layers/`,
+  which no other repository has: the Python layer's `pins.txt` and
+  `requirements.in`, each layer's toolchain packages, and, through each
+  layer's own `divbast-pins` in the same pull request, the Python layer's
+  locks and the Node layer's pnpm pin. divbast/ci's Renovate allows each of
+  those commands.
 
 ## Using them
 
