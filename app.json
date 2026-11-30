@@ -121,13 +121,13 @@
       "commitMessagePrefix": "build:"
     },
     {
-      "description": "In oci-image-template's Python layer, a pin of pins.txt or requirements.in, or a new DHI Python, moves the locks with it: they are generated for the image's Python and from the pins by the layer's own command, go run ./layers/python/cmd/divbast-pins -C layers/python, which ci's Renovate allows. The locks' header and the wheels a build backend is locked to name the Python, so a new Python minor leaves them stale until it runs.",
+      "description": "In oci-image-template's Python layer, a pin of pins.txt or requirements.in, or a new DHI Python, moves the locks with it: they are generated for the image's Python and from the pins by the layer's own command, go run ./layers/python/cmd/divbast-pins -C layers/python, which ci's Renovate allows. The locks' header, the wheels a build backend is locked to and ty.toml's python-version name the Python, so a new Python minor leaves them stale until it runs.",
       "matchFileNames": ["layers/python/python/pins.txt", "layers/python/python/requirements.in", "layers/python/Containerfile"],
       "matchDatasources": ["pypi", "docker"],
       "matchPackageNames": ["!dhi.io/golang"],
       "postUpgradeTasks": {
         "commands": ["go run ./layers/python/cmd/divbast-pins -C layers/python"],
-        "fileFilters": ["layers/python/python/**"],
+        "fileFilters": ["layers/python/python/**", "layers/python/ty.toml"],
         "executionMode": "branch",
         "installTools": { "golang": {} }
       }
