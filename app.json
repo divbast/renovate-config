@@ -133,6 +133,11 @@
       }
     },
     {
+      "description": "A DHI package pin, from DHI's own Debian repository, moves to the build DHI serves even when that build sorts below the pin. DHI deletes a superseded build, and a rebuild can renumber a package so that its new version sorts lower by Debian's rules, as libpulse0's 17.0+dfsg1-2+dhi0 became 17.0+dfsg1-2+deb13u0+dhi0. Renovate reads that as a downgrade and proposes nothing, and the pin fails the build until it moves; with rollbackPrs, a pin the repository no longer serves moves to the newest build it does.",
+      "matchDatasources": ["deb"],
+      "rollbackPrs": true
+    },
+    {
       "description": "The template layers' toolchain packages move together, in one pull request, and merge once every check passes, as an app's DHI build packages do.",
       "matchManagers": ["custom.regex"],
       "matchDatasources": ["deb"],
