@@ -35,19 +35,29 @@ copy of the same settings.
 - `app.json` is for the repositories that build an image. It adds the
   FrankenPHP label and PR note, groups `dhi.io/dotnet` and
   `dhi.io/aspnetcore` so the .NET SDK and runtime move together, and holds
-  their majors for Dependency Dashboard approval. A pin of a DHI Debian
-  package that DHI has renumbered below the pinned build, which Renovate
-  would read as a downgrade, still moves: `rollbackPrs` takes a pin the
-  repository no longer serves to the newest build it does. For a Python
-  app, it groups the `dhi.io/python` runtime and `-dev` images, digests included,
-  gives a Python package a repository's own regex manager pins the
-  `build:` prefix, and keeps Renovate's `pip_requirements` and
-  `pip-compile` managers off every file under `python/`, where the
-  generated locks live, and under any `testdata/` folder, where a test's
-  sample requirements file is never installed. For a Node app made from the
-  template's Node layer, it puts `engines.node` in `app/package.json` in
-  the "DHI Node" group, which the app's own rule gives its `dhi.io/node`
-  images, held to the majors `engines.node` admits by the
+  their majors for Dependency Dashboard approval. A DHI Debian package pin
+  still moves when DHI deletes the pinned build. The pin's own manager moves
+  it to a newer build. When DHI renumbered the package so that only an older
+  build is left, a second manager, which reads each pin in `Containerfile`
+  and the template's layers again as the dependency type `dhi-rollback`,
+  moves it back to that older build (`rollbackPrs`), in a pull request
+  labelled `dhi-rollback`. One manager cannot do both, because with that
+  setting a pin that has only newer builds left gets no pull request at all.
+  When DHI serves both an older and a newer build, an app that groups its
+  DHI packages, as Calibre does, first gets the older build and then, on
+  Renovate's next run, the newer one. Ungrouped, both pull requests open: if
+  the older build merges first, the other moves on to the newer build, and
+  if the newer build merges first, Renovate closes the other. Every such pin
+  in an app's `Containerfile` needs the app's own deb manager, or it only
+  ever goes back. For a Python app, it groups the `dhi.io/python` runtime
+  and `-dev` images, digests included, gives a Python package a repository's
+  own regex manager pins the `build:` prefix, and keeps Renovate's
+  `pip_requirements` and `pip-compile` managers off every file under
+  `python/`, where the generated locks live, and under any `testdata/`
+  folder, where a test's sample requirements file is never installed. For a
+  Node app made from the template's Node layer, it puts `engines.node` in
+  `app/package.json` in the "DHI Node" group, which the app's own rule gives
+  its `dhi.io/node` images, held to the majors `engines.node` admits by the
   `renovate-bounds.json` the app's `divbast-pins` writes, as Seerr's is,
   holds a pnpm major for Dependency Dashboard approval, and has a pnpm or
   `engines.node` update run `go run ./cmd/divbast-pins`, which moves the
