@@ -15,6 +15,15 @@
       "matchStrings": [" (?<depName>[a-z0-9][a-z0-9.+-]*)=(?<currentValue>[0-9][^\\s=;]*) \\\\"],
       "datasourceTemplate": "deb",
       "registryUrlTemplate": "https://dhi.io/deb/debian/main?suite=trixie&components=main&binaryArch=amd64"
+    },
+    {
+      "customType": "regex",
+      "description": "Every DHI package pin read a second time, for going back to an older build alone, as the dependency type dhi-rollback: the name=version lines of Containerfile and of oci-image-template's layers, with the same pattern, datasource and repository as the pin's own manager. Rules below let this copy propose only a move to an older build (rollbackPrs), while the pin's own manager keeps that off and proposes the moves to newer builds. One manager cannot do both: with rollbackPrs, a pin DHI no longer serves can only go back, and when DHI serves only newer builds Renovate proposes nothing at all. A repository that extends this preset must give every such line in its Containerfile its own deb manager, which proposes the newer builds; a line without one gets only moves to older builds from this copy, and a line that is not a DHI pin must not use this name=version shape there.",
+      "managerFilePatterns": ["/^Containerfile$/", "/^layers/(python|node)/Containerfile$/"],
+      "matchStrings": [" (?<depName>[a-z0-9][a-z0-9.+-]*)=(?<currentValue>[0-9][^\\s=;]*) \\\\"],
+      "datasourceTemplate": "deb",
+      "registryUrlTemplate": "https://dhi.io/deb/debian/main?suite=trixie&components=main&binaryArch=amd64",
+      "depTypeTemplate": "dhi-rollback"
     }
   ],
   "packageRules": [
@@ -133,9 +142,21 @@
       }
     },
     {
-      "description": "A DHI package pin, from DHI's own Debian repository, moves to the build DHI serves even when that build sorts below the pin. DHI deletes a superseded build, and a rebuild can renumber a package so that its new version sorts lower by Debian's rules, as libpulse0's 17.0+dfsg1-2+dhi0 became 17.0+dfsg1-2+deb13u0+dhi0. Renovate reads that as a downgrade and proposes nothing, and the pin fails the build until it moves; with rollbackPrs, a pin the repository no longer serves moves to the newest build it does.",
+      "description": "When DHI no longer serves a pinned build, the pin's dhi-rollback copy proposes the newest build DHI serves below it, with the build: prefix and the dhi-rollback label. DHI deletes a superseded build, and a rebuild can renumber a package so that its new version sorts lower by Debian's rules, as libpulse0's 17.0+dfsg1-2+dhi0 became 17.0+dfsg1-2+deb13u0+dhi0; then only an older build is left, and the pin fails the build until it moves. The pin's own manager keeps rollbackPrs off, so a pin with only newer builds left still moves up. When DHI serves both an older and a newer build, Renovate keeps one change per pin in a group's pull request, and an app's own manager comes after this copy, so an app that groups its DHI build packages, as Calibre, Bazarr and SABnzbd do, first gets the older build, and the next run moves that pin to the newer build in a new pull request; in oci-image-template's layers, whose manager comes before this copy, the group gets the newer build at once. Ungrouped, both pull requests open: if the older build merges first, the other moves on to the newer build; if the newer build merges first, the other has nothing left to change and Renovate closes it.",
+      "matchManagers": ["custom.regex"],
       "matchDatasources": ["deb"],
-      "rollbackPrs": true
+      "matchDepTypes": ["dhi-rollback"],
+      "rollbackPrs": true,
+      "commitMessagePrefix": "build:",
+      "addLabels": ["dhi-rollback"]
+    },
+    {
+      "description": "The dhi-rollback copy of a DHI package pin proposes only a move to an older build, and no other update. The pin's own manager proposes its moves to newer builds; the same move from the copy as well would open a second pull request for the same line.",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["deb"],
+      "matchDepTypes": ["dhi-rollback"],
+      "matchUpdateTypes": ["major", "minor", "patch", "pin", "digest", "pinDigest", "lockFileMaintenance", "bump", "replacement"],
+      "enabled": false
     },
     {
       "description": "The template layers' toolchain packages move together, in one pull request, and merge once every check passes, as an app's DHI build packages do.",
