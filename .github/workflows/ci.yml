@@ -20,7 +20,7 @@ concurrency:
 jobs:
   lint:
     name: lint
-    uses: divbast/ci/.github/workflows/lint.yml@c186ceaf2168d0bebc519efe615d268ca4e25d74 # v5.24.0
+    uses: divbast/ci/.github/workflows/lint.yml@4d1a80a73be912a54f746b701319672d12f5b0a7 # v5.25.0
     permissions:
       contents: read
 

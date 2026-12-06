@@ -25,7 +25,7 @@ concurrency:
 jobs:
   stall:
     name: stall
-    uses: divbast/ci/.github/workflows/stall.yml@c186ceaf2168d0bebc519efe615d268ca4e25d74 # v5.24.0
+    uses: divbast/ci/.github/workflows/stall.yml@4d1a80a73be912a54f746b701319672d12f5b0a7 # v5.25.0
     with:
       checks: '["open","stuck","renovate","lookups","starved","flaky"]'
     # Everything stall.yml's job asks for, since a called job gets no more
