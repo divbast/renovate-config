@@ -37,29 +37,37 @@ copy of the same settings.
   `**/tests/**`, so a dependency inside a test folder gets updates too. A
   repository that must keep one ignored lists it in its own `ignorePaths`,
   which replaces this list.
+
+  It also moves what an image's `apt.toml` names, wherever a repository
+  has one, so it carries these for every repository, not only apps: the
+  Debian packages in each stage's `packages` and `nodeps` lists, looked up
+  in Docker Hardened Images' own repository; the images on its `image`,
+  `status_image` and `overlay` lines, which land in the same pull request
+  as the Containerfile `FROM` they must equal, since both have the image's
+  name; and the `[index]` date, from a `dhi-index` datasource that reads
+  the `Date:` of DHI's `InRelease` file and proposes a new date at most
+  once a day. All DHI packages move in one "DHI build packages" pull
+  request, majors included, since a package listed beside the `-dev`
+  package that needs its exact version must move with it; a repository
+  caps a major with its own `allowedVersions`, on both. Each package is
+  read a second time, as the dependency type `dhi-rollback`, which only
+  proposes going back to an older build, labelled `dhi-rollback`, for when
+  DHI renumbers a package so that only an older build is left; the first
+  reading keeps proposing newer builds, which one manager cannot do both
+  ways. Any update to a root `apt.toml` runs `go run
+  ./cmd/divbast-ci-checkout` and then `go -C .ci run
+  ./cmd/divbast-apt-lock -C ..` in the same pull request, which writes
+  `apt.lock.json` again; divbast/ci's Renovate allows both.
 - `app.json` is for the repositories that build an image. It adds the
   FrankenPHP label and PR note, groups `dhi.io/dotnet` and
   `dhi.io/aspnetcore` so the .NET SDK and runtime move together, and holds
-  their majors for Dependency Dashboard approval. A DHI Debian package pin
-  still moves when DHI deletes the pinned build. The pin's own manager moves
-  it to a newer build. When DHI renumbered the package so that only an older
-  build is left, a second manager, which reads each pin in `Containerfile`
-  and the template's layers again as the dependency type `dhi-rollback`,
-  moves it back to that older build (`rollbackPrs`), in a pull request
-  labelled `dhi-rollback`. One manager cannot do both, because with that
-  setting a pin that has only newer builds left gets no pull request at all.
-  When DHI serves both an older and a newer build, an app that groups its
-  DHI packages, as Calibre does, first gets the older build and then, on
-  Renovate's next run, the newer one. Ungrouped, both pull requests open: if
-  the older build merges first, the other moves on to the newer build, and
-  if the newer build merges first, Renovate closes the other. Every such pin
-  in an app's `Containerfile` needs the app's own deb manager, or it only
-  ever goes back. For a Python app, it groups the `dhi.io/python` runtime
-  and `-dev` images, digests included, gives a Python package a repository's
-  own regex manager pins the `build:` prefix, and keeps Renovate's
-  `pip_requirements` and `pip-compile` managers off every file under
-  `python/`, where the generated locks live, and under any `testdata/`
-  folder, where a test's sample requirements file is never installed. For a
+  their majors for Dependency Dashboard approval. For a Python app, it
+  groups the `dhi.io/python` runtime and `-dev` images, digests included,
+  gives a Python package a repository's own regex manager pins the `build:`
+  prefix, and keeps Renovate's `pip_requirements` and `pip-compile`
+  managers off every file under `python/`, where the generated locks live,
+  and under any `testdata/` folder, where a test's sample requirements file
+  is never installed. For a
   Node app made from the template's Node layer, it puts `engines.node` in
   `app/package.json` in the "DHI Node" group, which the app's own rule gives
   its `dhi.io/node` images, held to the majors `engines.node` admits by the
@@ -71,10 +79,9 @@ copy of the same settings.
   on DHI's Node and follow its majors on their own. It also moves
   oci-image-template's Python and Node layers' own pins, under `layers/`,
   which no other repository has: the Python layer's `pins.txt` and
-  `requirements.in`, each layer's toolchain packages, and, through each
-  layer's own `divbast-pins` in the same pull request, the Python layer's
-  locks and the Node layer's pnpm pin. divbast/ci's Renovate allows each of
-  those commands.
+  `requirements.in`, and, through each layer's own `divbast-pins` in the
+  same pull request, the Python layer's locks and the Node layer's pnpm
+  pin. divbast/ci's Renovate allows each of those commands.
 
 ## Using them
 

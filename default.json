@@ -67,6 +67,41 @@
       "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
       "matchStrings": ["# renovate: datasource=(?<datasource>github-releases) depName=(?<depName>jdx/mise)\\n\\s*MISE_VERSION: [\"']?(?<currentValue>[0-9.]+)[\"']?"],
       "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "The Debian packages an image's build installs or downloads from Docker Hardened Images' own repository, each a name=version string in a packages or nodeps list of apt.toml, which divbast/ci's divbast-apt-lock resolves into apt.lock.json. DHI deletes a superseded build, so a root left behind fails the next lock until this moves it. DHI's amd64 and arm64 indexes carry the same versions, so amd64's is read. Only those two lists are read: a match_installed or allow_unmet entry names two packages and no version, and an overlay's args are no packages.",
+      "managerFilePatterns": ["/(^|/)apt\\.toml$/"],
+      "matchStringsStrategy": "recursive",
+      "matchStrings": ["(?:^|\\n)[ \\t]*(?:packages|nodeps)[ \\t]*=[ \\t]*\\[[^\\]]*\\]", "\"(?<depName>[a-z0-9][a-z0-9.+-]*)=(?<currentValue>[0-9][^\"\\s]*)\""],
+      "datasourceTemplate": "deb",
+      "registryUrlTemplate": "https://dhi.io/deb/debian/main?suite=trixie&components=main&binaryArch=amd64"
+    },
+    {
+      "customType": "regex",
+      "description": "Every root of apt.toml read a second time, for going back to an older build alone, as the dependency type dhi-rollback, with the same pattern, datasource and repository as the manager above. Rules below let this copy propose only a move to an older build (rollbackPrs), while the manager above keeps that off and proposes the moves to newer builds. One manager cannot do both: with rollbackPrs, a root DHI no longer serves can only go back, and when DHI serves only newer builds Renovate proposes nothing at all.",
+      "managerFilePatterns": ["/(^|/)apt\\.toml$/"],
+      "matchStringsStrategy": "recursive",
+      "matchStrings": ["(?:^|\\n)[ \\t]*(?:packages|nodeps)[ \\t]*=[ \\t]*\\[[^\\]]*\\]", "\"(?<depName>[a-z0-9][a-z0-9.+-]*)=(?<currentValue>[0-9][^\"\\s]*)\""],
+      "datasourceTemplate": "deb",
+      "registryUrlTemplate": "https://dhi.io/deb/debian/main?suite=trixie&components=main&binaryArch=amd64",
+      "depTypeTemplate": "dhi-rollback"
+    },
+    {
+      "customType": "regex",
+      "description": "The images apt.toml names, by tag and digest: a stage's image, where apt runs, its status_image, whose installed packages count, and an overlay's image. Each must be the image its Containerfile stage is built from, so it moves in the same pull request as that FROM: both have the image's name as their depName, so Renovate gives the two updates one branch, and an image family's group in this preset or a repository's own rule covers both.",
+      "managerFilePatterns": ["/(^|/)apt\\.toml$/"],
+      "matchStrings": ["(?:^|[\\n{,])[ \\t]*(?:status_)?image[ \\t]*=[ \\t]*\"(?<depName>[a-z0-9][a-z0-9._/-]*):(?<currentValue>[^\"\\s:@]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "The date of DHI's package index that apt.toml's [index] date records, from the dhi-index datasource above. A new date is the daily signal to resolve the lock again, so a build DHI has since replaced leaves apt.lock.json the next day. The datasource returns the same digits, so no replace template is needed. The versioning reads the day as the major and the time of day as the minor, so that a rule below can refuse a second move on the same day.",
+      "managerFilePatterns": ["/(^|/)apt\\.toml$/"],
+      "matchStrings": ["(?:^|\\n)date[ \\t]*=[ \\t]*\"(?<currentValue>\\d{14})\""],
+      "depNameTemplate": "dhi-index",
+      "datasourceTemplate": "custom.dhi-index",
+      "versioningTemplate": "regex:^(?<major>\\d{8})(?<minor>\\d{6})$"
     }
   ],
   "packageRules": [
@@ -136,9 +171,68 @@
       "enabled": false
     },
     {
+      "description": "Every DHI build package moves in one pull request, roots of an image's apt.toml and the version pins a repository's own manager reads alike, and merges once every check passes. Majors come with the rest: apt.toml lists a package beside the -dev package that needs its exact version, as libpq5 beside libpq-dev, and the two must move together, or the lock cannot be resolved. A cap on a major belongs in the repository's own allowedVersions, on each package of such a pair.",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["deb"],
+      "groupName": "DHI build packages",
+      "separateMajorMinor": false,
+      "separateMultipleMajor": false,
+      "commitMessagePrefix": "build:",
+      "automerge": true
+    },
+    {
+      "description": "When DHI no longer serves a root's build, the root's dhi-rollback copy proposes the newest build DHI serves below it, with the dhi-rollback label. DHI deletes a superseded build, and a rebuild can renumber a package so that its new version sorts lower by Debian's rules, as libpulse0's 17.0+dfsg1-2+dhi0 became 17.0+dfsg1-2+deb13u0+dhi0; then only an older build is left, and the lock cannot be resolved until the root moves. The root's own manager keeps rollbackPrs off, so a root with only newer builds left still moves up. When DHI serves both an older and a newer build, Renovate keeps one change per root in the group's pull request, and the root's own manager comes before this copy, so the group gets the newer build.",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["deb"],
+      "matchDepTypes": ["dhi-rollback"],
+      "rollbackPrs": true,
+      "addLabels": ["dhi-rollback"]
+    },
+    {
+      "description": "The dhi-rollback copy of a root proposes only a move to an older build, and no other update. The root's own manager proposes its moves to newer builds; the same move from the copy as well would be a second change to the same line.",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["deb"],
+      "matchDepTypes": ["dhi-rollback"],
+      "matchUpdateTypes": ["major", "minor", "patch", "pin", "digest", "pinDigest", "lockFileMaintenance", "bump", "replacement"],
+      "enabled": false
+    },
+    {
+      "description": "DHI's index date moves at most once a day, in one pull request that a newer date updates in place: the day is the version's major and the time its minor, so a second publish on the same day is no update, and the branch name holds no version. It is DHI's own signal and is not held for 3 days.",
+      "matchDatasources": ["custom.dhi-index"],
+      "branchTopic": "dhi-index",
+      "commitMessageTopic": "DHI package index date",
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "A later publish of DHI's index on a day apt.toml already records is not proposed; the next day's is.",
+      "matchDatasources": ["custom.dhi-index"],
+      "matchUpdateTypes": ["minor"],
+      "enabled": false
+    },
+    {
+      "description": "Whatever moves in a repository's root apt.toml, a root, an image or the index date, changes the inputs apt.lock.json was resolved from, and divbast/ci's divbast-apt-lock -check fails until it is resolved again. So the same pull request runs the repository's go run ./cmd/divbast-ci-checkout, which puts divbast/ci at its pinned commit into .ci, then divbast-apt-lock from there, both of which ci's Renovate allows. A Containerfile FROM that moves in the same branch as an apt.toml image is covered, since a branch runs every task its updates name. A repository whose apt.toml sits deeper names its own command in its own rule.",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["apt.toml"],
+      "commitMessagePrefix": "build:",
+      "postUpgradeTasks": {
+        "commands": ["go run ./cmd/divbast-ci-checkout", "go -C .ci run ./cmd/divbast-apt-lock -C .."],
+        "fileFilters": ["apt.lock.json"],
+        "executionMode": "branch",
+        "installTools": { "golang": {} }
+      }
+    },
+    {
       "description": "Every release of outside code waits 3 days before Renovate proposes it, by minimumReleaseAge above, so a bad or pulled release has time to be found before a divbast repository takes it. divbast's own releases, its actions and reusable workflows, Go modules and images, are built and tested in the divbast organisation, so they never wait. This rule is the preset's last, so no rule above it holds them again. Security updates are not held either: Renovate opens them at once.",
       "matchPackageNames": ["divbast/**", "github.com/divbast/**", "ghcr.io/divbast/**"],
       "minimumReleaseAge": null
     }
-  ]
+  ],
+  "customDatasources": {
+    "dhi-index": {
+      "description": "The date of Docker Hardened Images' Debian package index, from the Date: line of its InRelease file, as YYYYMMDDhhmmss in UTC, which an apt.toml's [index] date holds. The file is read line by line, and the one release is that date, with the same instant as its timestamp.",
+      "defaultRegistryUrlTemplate": "https://dhi.io/deb/debian/main/dists/trixie/InRelease",
+      "format": "plain",
+      "transformTemplates": ["($ms := $toMillis($substringAfter(releases[$substring(version, 0, 6) = \"Date: \"][0].version, \"Date: \"), \"[FNn,3-3], [D01] [MNn,3-3] [Y0001] [H01]:[m01]:[s01] [Z0000]\"); {\"releases\": [{\"version\": $fromMillis($ms, \"[Y0001][M01][D01][H01][m01][s01]\"), \"releaseTimestamp\": $fromMillis($ms)}]})"]
+    }
+  }
 }
