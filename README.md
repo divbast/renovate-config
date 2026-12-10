@@ -12,8 +12,13 @@ copy of the same settings.
 - `default.json` is for every divbast repository. It sets the commit style,
   the squash automerge, the subject prefix for tool and workflow updates, and
   the `build:` prefix for Dockerfile updates, the trivy lookup, and the Go and
-  jq rules that apply wherever those tools appear. It lifts Renovate's hourly
-  PR limit, so a repository with many pending updates is not held back, and
+  jq rules that apply wherever those tools appear. It extends Renovate's
+  `config:best-practices`, which adds digest pins for Docker images and
+  GitHub Actions, configuration migration PRs, pinned dev dependencies, the
+  dashboard list of abandoned dependencies and a 3 day hold on npm packages.
+  It lifts Renovate's hourly and concurrent PR limits, so a repository with
+  many pending updates is not held back, refreshes lock files on Mondays
+  and Tuesdays and merges those PRs by itself, and
   it carries four regex managers for build tools that no default manager
   reads in workflows: the BuildKit image (`image=moby/buildkit:v...@sha256:`),
   the SBOM scanner (`generator=docker/buildkit-syft-scanner:...@sha256:`),
