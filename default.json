@@ -1,7 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": ["config:best-practices"],
   "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
   "semanticCommits": "disabled",
   "rebaseWhen": "behind-base-branch",
   "automerge": true,
@@ -10,7 +11,7 @@
   "platformAutomerge": false,
   "ignoreTests": false,
   "description": [
-    "ignorePaths replaces config:recommended's list rather than merging with it, so the list is restated: it is the one Renovate 45.1.0's :ignoreModulesAndTests preset gives (lib/config/presets/internal/default.preset.ts, lines 306-317), without **/test/** and **/tests/**. Test folders are read, so that a dependency a test uses, such as a test module's go.mod, gets updates like any other. A repository that must keep one ignored names it in its own renovate.json, as divbast/pisati does for test/acceptance."
+    "ignorePaths replaces config:best-practices's list rather than merging with it, so the list is restated: it is the one Renovate 45.1.0's :ignoreModulesAndTests preset gives (lib/config/presets/internal/default.preset.ts, lines 306-317), without **/test/** and **/tests/**. Test folders are read, so that a dependency a test uses, such as a test module's go.mod, gets updates like any other. A repository that must keep one ignored names it in its own renovate.json, as divbast/pisati does for test/acceptance."
   ],
   "ignorePaths": [
     "**/node_modules/**",
@@ -22,6 +23,11 @@
     "**/.mise/locks/**",
     "**/.config/mise/locks/**"
   ],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* * * * 1-2"],
+    "automerge": true
+  },
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "logLevelRemap": [
@@ -109,11 +115,12 @@
       "extractVersion": "^jq-(?<version>.+)"
     },
     {
-      "description": "trivy is looked up on Docker Hub, not GitHub. The aquasecurity org has an IP allow list, and GitHub enforces it on API reads by an App installed on an organisation, as divbast-renovate is, so every github-tags or github-releases lookup is refused and the 403 surfaces only as no-result. mise still installs from the release download, which the allow list does not cover. aquasec/trivy is pushed by the same GoReleaser run that publishes those binaries, tagged with the same bare version. Docker versioning keeps latest, canary and the older per-architecture tags such as 0.71.2-amd64 out of the candidates.",
+      "description": "trivy is looked up on Docker Hub, not GitHub. The aquasecurity org has an IP allow list, and GitHub enforces it on API reads by an App installed on an organisation, as divbast-renovate is, so every github-tags or github-releases lookup is refused and the 403 surfaces only as no-result. mise still installs from the release download, which the allow list does not cover. aquasec/trivy is pushed by the same GoReleaser run that publishes those binaries, tagged with the same bare version. Docker versioning keeps latest, canary and the older per-architecture tags such as 0.71.2-amd64 out of the candidates. Digests are not pinned: config:best-practices pins every Docker lookup, but mise.toml holds a version, not an image reference, so a digest has nowhere to go.",
       "matchDepNames": ["aqua:aquasecurity/trivy"],
       "overrideDatasource": "docker",
       "overridePackageName": "aquasec/trivy",
-      "versioning": "docker"
+      "versioning": "docker",
+      "pinDigests": false
     },
     {
       "description": "The go line in go.mod is a language version, not a library. Bump, not widen, because go-mod-directive versioning reads go 1.27.0 as ^1.27.0 and would otherwise never propose anything. Raising it can enable newer vet checks, which ride on the go line and can fail a build that passed before, so a person approves it from the Dependency Dashboard.",
