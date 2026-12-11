@@ -78,10 +78,16 @@ copy of the same settings.
   rules name the template's layer alone, since other images build frontends
   on DHI's Node and follow its majors on their own. It also moves
   oci-image-template's Python and Node layers' own pins, under `layers/`,
-  which no other repository has: the Python layer's `pins.txt` and
-  `requirements.in`, and, through each layer's own `divbast-pins` in the
-  same pull request, the Python layer's locks and the Node layer's pnpm
-  pin. divbast/ci's Renovate allows each of those commands.
+  which no other repository has. The Python layer is a uv project:
+  Renovate's `pep621` manager moves its `uv.lock` within the ranges of its
+  generated `pyproject.toml`, never a range (`rangeStrategy`
+  `in-range-only`), and lock file maintenance runs `uv lock --upgrade`; a
+  new DHI Python runs the layer's own `divbast-pins`, which moves
+  `pyproject.toml`, `uv.lock` and `ty.toml` with it, and takes the Python
+  a `mise.toml` pins along in the "DHI Python" group; uv in `mise.toml` and
+  the uv image move together. The Node layer's `divbast-pins` moves its
+  pnpm pin in the same pull request as a new pnpm. divbast/ci's Renovate
+  allows each of those commands.
 
 ## Using them
 
