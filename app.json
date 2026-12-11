@@ -130,7 +130,7 @@
       "groupName": "DHI Python"
     },
     {
-      "description": "The uv mise.toml pins, which writes uv.lock, and the uv image a Containerfile copies uv from, which reads it, move together: a lock a newer uv writes may be one an older uv cannot read.",
+      "description": "The uv mise.toml pins, which writes uv.lock, and the uv image a Containerfile copies uv from, which reads it, share one group, as a lock a newer uv writes may be one an older uv cannot read. The image's bump may come alone: Docker tags carry no release date, so the 3-day hold delays only the mise.toml uv, which joins that pull request once it is 3 days old.",
       "matchPackageNames": ["astral-sh/uv", "ghcr.io/astral-sh/uv"],
       "groupName": "uv"
     },
