@@ -46,10 +46,16 @@ copy of the same settings.
   as the Containerfile `FROM` they must equal, since both have the image's
   name; and the `[index]` date, from a `dhi-index` datasource that reads
   the `Date:` of DHI's `InRelease` file and proposes a new date at most
-  once a day. All DHI packages move in one "DHI build packages" pull
-  request, majors included, since a package listed beside the `-dev`
-  package that needs its exact version must move with it; a repository
-  caps a major with its own `allowedVersions`, on both. Each package is
+  once a day. All DHI packages, the index date and the `dhi.io/python`
+  images, in a Containerfile and in `apt.toml` alike, move in one "DHI
+  images and packages" pull request, since `apt.toml` pins roots that its
+  images also carry, and a pull request that moved only the roots or only
+  the images could not pass until the other merged; the lock is then
+  resolved once on the whole set. Majors come too, since a package listed
+  beside the `-dev` package that needs its exact version must move with
+  it; a repository caps a major with its own `allowedVersions`, on both.
+  A repository whose `apt.toml` names another DHI image family puts that
+  family in the same group with its own rule. Each package is
   read a second time, as the dependency type `dhi-rollback`, which only
   proposes going back to an older build, labelled `dhi-rollback`, for when
   DHI renumbers a package so that only an older build is left; the first
@@ -62,7 +68,6 @@ copy of the same settings.
   FrankenPHP label and PR note, groups `dhi.io/dotnet` and
   `dhi.io/aspnetcore` so the .NET SDK and runtime move together, and holds
   their majors for Dependency Dashboard approval. For a Python app, it
-  groups the `dhi.io/python` runtime and `-dev` images, digests included,
   gives a Python package a repository's own regex manager pins the `build:`
   prefix, and keeps Renovate's `pip_requirements` and `pip-compile`
   managers off every file under `python/`, where the generated locks live,
@@ -84,7 +89,13 @@ copy of the same settings.
   `in-range-only`), and lock file maintenance runs `uv lock --upgrade`; a
   new DHI Python runs the layer's own `divbast-pins`, which moves
   `pyproject.toml`, `uv.lock` and `ty.toml` with it, and takes the Python
-  a `mise.toml` pins along in the "DHI Python" group. uv in `mise.toml` and
+  a `mise.toml` pins along in the "DHI images and packages" group; the
+  command runs `uv lock`, so the task installs `python` before `uv`, which
+  Containerbase installs as a tool of a Python. A `pep621` update that
+  would rewrite a range, which only a security update can propose, since
+  its own range strategy overrides `in-range-only`, is dropped: the
+  generated range belongs to `python/sources.toml`, which a person
+  changes. uv in `mise.toml` and
   the uv image share the group "uv", but the image's bump may come alone:
   Docker tags carry no release date, so the 3-day hold delays only the
   mise.toml uv, which joins that pull request once it is 3 days old. The
