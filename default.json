@@ -171,10 +171,10 @@
       "enabled": false
     },
     {
-      "description": "Every DHI build package moves in one pull request, roots of an image's apt.toml and the version pins a repository's own manager reads alike, and merges once every check passes. Majors come with the rest: apt.toml lists a package beside the -dev package that needs its exact version, as libpq5 beside libpq-dev, and the two must move together, or the lock cannot be resolved. A cap on a major belongs in the repository's own allowedVersions, on each package of such a pair.",
+      "description": "Every DHI build package moves in one pull request, roots of an image's apt.toml and the version pins a repository's own manager reads alike, and merges once every check passes. It is the same pull request as DHI's index date and the DHI images apt.toml names, by the rules below: apt.toml pins roots that the stage's image also carries, so a new root can need a newer image and a newer image can need a newer root, and two pull requests that each move one side would each fail until the other merged. One pull request moves both, and the lock is resolved once on the whole set. Majors come with the rest: apt.toml lists a package beside the -dev package that needs its exact version, as libpq5 beside libpq-dev, and the two must move together, or the lock cannot be resolved. A cap on a major belongs in the repository's own allowedVersions, on each package of such a pair.",
       "matchManagers": ["custom.regex"],
       "matchDatasources": ["deb"],
-      "groupName": "DHI build packages",
+      "groupName": "DHI images and packages",
       "separateMajorMinor": false,
       "separateMultipleMajor": false,
       "commitMessagePrefix": "build:",
@@ -197,10 +197,11 @@
       "enabled": false
     },
     {
-      "description": "DHI's index date moves at most once a day, in one pull request that a newer date updates in place: the day is the version's major and the time its minor, so a second publish on the same day is no update, and the branch name holds no version. It is DHI's own signal and is not held for 3 days.",
+      "description": "DHI's index date moves at most once a day, in the DHI images and packages pull request, which a newer date updates in place: the day is the version's major and the time its minor, so a second publish on the same day is no update. A new date is no major of anything, so it never gets a branch of its own for majors. It moves with the roots, as the lock is resolved from both: an index pull request merged before the roots it needs would fail. It is DHI's own signal and is not held for 3 days.",
       "matchDatasources": ["custom.dhi-index"],
-      "branchTopic": "dhi-index",
-      "commitMessageTopic": "DHI package index date",
+      "groupName": "DHI images and packages",
+      "separateMajorMinor": false,
+      "separateMultipleMajor": false,
       "minimumReleaseAge": null
     },
     {
@@ -208,6 +209,14 @@
       "matchDatasources": ["custom.dhi-index"],
       "matchUpdateTypes": ["minor"],
       "enabled": false
+    },
+    {
+      "description": "DHI's Python runtime and its -dev image move in the DHI images and packages pull request, in every file that names them: a Containerfile's FROM, and apt.toml's stage, status and overlay images, which must be the same image as that FROM. An app's venv is built by the -dev image's Python and run by the runtime's, so the two must be the same Python. Every repository that builds on DHI's Python installs DHI packages through apt.toml, whose roots the images also carry, so the images and the roots move together, as the rule for DHI build packages above says. A new DHI Python runs the repository's own command too, by its own rule, since a branch runs every task its updates name. Renovate opens one pull request for a new tag and for a rebuilt digest alike.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["dhi.io/python"],
+      "groupName": "DHI images and packages",
+      "separateMajorMinor": false,
+      "separateMultipleMajor": false
     },
     {
       "description": "Whatever moves in a repository's root apt.toml, a root, an image or the index date, changes the inputs apt.lock.json was resolved from, and divbast/ci's divbast-apt-lock -check fails until it is resolved again. So the same pull request runs the repository's go run ./cmd/divbast-ci-checkout, which puts divbast/ci at its pinned commit into .ci, then divbast-apt-lock from there, both of which ci's Renovate allows. A Containerfile FROM that moves in the same branch as an apt.toml image is covered, since a branch runs every task its updates name. A repository whose apt.toml sits deeper names its own command in its own rule.",
