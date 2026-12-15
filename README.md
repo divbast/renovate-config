@@ -65,9 +65,11 @@ copy of the same settings.
   ./cmd/divbast-apt-lock -C ..` in the same pull request, which writes
   `apt.lock.json` again; divbast/ci's Renovate allows both.
 - `app.json` is for the repositories that build an image. It adds the
-  FrankenPHP label and PR note, groups `dhi.io/dotnet` and
-  `dhi.io/aspnetcore` so the .NET SDK and runtime move together, and holds
-  their majors for Dependency Dashboard approval. For a Python app, it
+  FrankenPHP label and PR note, groups a major of
+  `dhi.io/dotnet` and `dhi.io/aspnetcore` so the .NET SDK and runtime move
+  together, and holds that major for Dependency Dashboard approval. Their
+  patches and rebuilds move on their own, since an app builds with
+  `TargetLatestRuntimePatch` off. For a Python app, it
   gives a Python package a repository's own regex manager pins the `build:`
   prefix, and keeps Renovate's `pip_requirements` and `pip-compile`
   managers off every file under `python/`, where the generated locks live,
