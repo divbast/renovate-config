@@ -164,11 +164,18 @@
       "rangeStrategy": "bump"
     },
     {
-      "description": "A new Go minor or major on the go line can enable newer vet checks and language changes, which ride on the language version and can fail a build that passed before, so a person approves it from the Dependency Dashboard. A patch, such as 1.27.4 to 1.27.5, keeps the language version: it brings the release's fixes and no new checks, so it moves like any other update.",
+      "description": "A new Go minor or major on the go line can enable newer vet checks and language changes, which ride on the language version and can fail a build that passed before, so a person approves it from the Dependency Dashboard.",
       "matchManagers": ["gomod"],
       "matchDepTypes": ["golang"],
       "matchUpdateTypes": ["major", "minor"],
       "dependencyDashboardApproval": true
+    },
+    {
+      "description": "A Go patch never moves the go line. The line is the oldest Go the module accepts, and a patch keeps its language version; the Go that builds is mise.toml's, under GOTOOLCHAIN=local, and the mise manager moves it to each patch. Raising the line to a patch in its own pull request would require a Go that mise.toml does not install until its own pull request merges, so the go line's pull request could never go green first.",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["golang"],
+      "matchUpdateTypes": ["patch"],
+      "enabled": false
     },
     {
       "description": "github.com/divbast/ci reaches each repository through a replace to a local .ci/ checkout that the workflow refs pin, so the go.mod version is a placeholder. The github-actions digest on those refs is the one dependency that moves it, and a gomod PR would only churn the placeholder.",
