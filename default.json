@@ -158,10 +158,16 @@
       "pinDigests": false
     },
     {
-      "description": "The go line in go.mod is a language version, not a library. Bump, not widen, because go-mod-directive versioning reads go 1.27.0 as ^1.27.0 and would otherwise never propose anything. Raising it can enable newer vet checks, which ride on the go line and can fail a build that passed before, so a person approves it from the Dependency Dashboard.",
+      "description": "The go line in go.mod is a language version, not a library. Bump, not widen, because go-mod-directive versioning reads go 1.27.0 as ^1.27.0 and would otherwise never propose anything.",
       "matchManagers": ["gomod"],
       "matchDepTypes": ["golang"],
-      "rangeStrategy": "bump",
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "A new Go minor or major on the go line can enable newer vet checks and language changes, which ride on the language version and can fail a build that passed before, so a person approves it from the Dependency Dashboard. A patch, such as 1.27.4 to 1.27.5, keeps the language version: it brings the release's fixes and no new checks, so it moves like any other update.",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["golang"],
+      "matchUpdateTypes": ["major", "minor"],
       "dependencyDashboardApproval": true
     },
     {
