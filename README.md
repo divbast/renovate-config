@@ -17,7 +17,10 @@ copy of the same settings.
   GitHub Actions, configuration migration PRs, pinned dev dependencies, the
   dashboard list of abandoned dependencies and a 3 day hold on npm packages.
   It lifts Renovate's hourly and concurrent PR limits, so a repository with
-  many pending updates is not held back, refreshes lock files on Mondays
+  many pending updates is not held back, rebases a pull request only when
+  it conflicts (the merge queue tests each one on the latest main, so being
+  behind is no reason to rebuild; `divbast/pisati` keeps rebasing on every
+  move of main until it has a queue), refreshes lock files on Mondays
   and Tuesdays and adds those PRs to the merge queue by itself, and
   it carries four regex managers for build tools that no default manager
   reads in workflows: the BuildKit image (`image=moby/buildkit:v...@sha256:`),
@@ -37,6 +40,18 @@ copy of the same settings.
   `**/tests/**`, so a dependency inside a test folder gets updates too. A
   repository that must keep one ignored lists it in its own `ignorePaths`,
   which replaces this list.
+
+  Minor, patch and digest updates are grouped by area into three pull
+  requests per repository, so each gets one CI run and a failure stays
+  inside its area: `toolchain` (mise, composer, Go modules, npm), `workflow
+  pins` (GitHub Actions and the other pins workflows carry, with the build
+  tools the shared regex managers pin) and `build inputs` (Dockerfile images
+  and Python project dependencies). A new Go minor or major on the go line
+  keeps its own `go directive` group, since it waits for approval and must
+  not hold the toolchain. A major keeps its own pull request. A
+  repository's own upstream inputs, lock file maintenance and every group a
+  later rule names, such as the DHI packages, are not part of these three.
+  `divbast/pisati` is not grouped yet.
 
   It also moves what an image's `apt.toml` names, wherever a repository
   has one, so it carries these for every repository, not only apps: the
@@ -159,9 +174,10 @@ pinned release:
 Renovate moves every `divbast/ci` ref in one pull request, because ci's pin
 check refuses workflows that name more than one commit. The preset puts
 those refs in the `divbast/ci` group, and holds a new major of `divbast/ci`
-for approval on the Dependency Dashboard. A major is minted by any commit in
-ci that declares a `Breaking-change:` trailer; minor and patch releases keep
-merging by themselves.
+for approval on the Dependency Dashboard. A minor or patch of `divbast/ci`
+joins `workflow pins`, which also moves every ref in one commit. A major is
+minted by any commit in ci that declares a `Breaking-change:` trailer;
+minor and patch releases keep merging by themselves.
 
 ## Licence
 

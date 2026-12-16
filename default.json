@@ -145,6 +145,40 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "A minor, patch or digest move of a local tool, Go module, PHP package or npm package joins one toolchain pull request, so a repository gets one CI run for them instead of one each, and a failure stays inside the toolchain. A major keeps its own pull request.",
+      "matchManagers": ["mise", "composer", "gomod", "npm"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "matchRepositories": ["!divbast/pisati"],
+      "groupName": "toolchain"
+    },
+    {
+      "description": "A minor, patch or digest move of a GitHub Action, or of another pin the github-actions manager reads in a workflow, such as a container or service image, joins one workflow pins pull request, so a repository gets one CI run for them instead of one each. It sits after the divbast/ci rules, so a divbast/ci move that is not a major joins this group, and a divbast/ci major keeps its own group and its approval.",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "matchRepositories": ["!divbast/pisati"],
+      "groupName": "workflow pins"
+    },
+    {
+      "description": "The build tools the shared regex managers pin in workflows move in the same workflow pins pull request as the actions, for the same reason: one CI run, and a failure stays inside the workflows.",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": [
+        "moby/buildkit",
+        "docker/buildkit-syft-scanner",
+        "registry",
+        "jdx/mise"
+      ],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "matchRepositories": ["!divbast/pisati"],
+      "groupName": "workflow pins"
+    },
+    {
+      "description": "A minor, patch or digest move of a Dockerfile image or a Python project's dependency joins one build inputs pull request, so a repository gets one CI run for them instead of one each, and a failure stays inside the image build. Rules after this one keep their own groups, such as the DHI packages.",
+      "matchManagers": ["dockerfile", "pep621"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "matchRepositories": ["!divbast/pisati"],
+      "groupName": "build inputs"
+    },
+    {
       "description": "jq tags releases as jq-1.8.2. mise strips that prefix from aqua's registry entry; Renovate does not read the aqua registry, so without this every candidate version is discarded as unparseable and no PR is ever raised.",
       "matchDepNames": ["aqua:jqlang/jq"],
       "extractVersion": "^jq-(?<version>.+)"
@@ -164,10 +198,11 @@
       "rangeStrategy": "bump"
     },
     {
-      "description": "A new Go minor or major on the go line can enable newer vet checks and language changes, which ride on the language version and can fail a build that passed before, so a person approves it from the Dependency Dashboard.",
+      "description": "A new Go minor or major on the go line can enable newer vet checks and language changes, which ride on the language version and can fail a build that passed before, so a person approves it from the Dependency Dashboard. It has its own group, go directive, because a group needs approval when any member does, and this approval must not hold the toolchain group.",
       "matchManagers": ["gomod"],
       "matchDepTypes": ["golang"],
       "matchUpdateTypes": ["major", "minor"],
+      "groupName": "go directive",
       "dependencyDashboardApproval": true
     },
     {
@@ -247,6 +282,11 @@
       "description": "Every release of outside code waits 3 days before Renovate proposes it, by minimumReleaseAge above, so a bad or pulled release has time to be found before a divbast repository takes it. divbast's own releases, its actions and reusable workflows, Go modules and images, are built and tested in the divbast organisation, so they never wait. This rule is the preset's last, so no rule above it holds them again. Security updates are not held either: Renovate opens them at once.",
       "matchPackageNames": ["divbast/**", "github.com/divbast/**", "ghcr.io/divbast/**"],
       "minimumReleaseAge": null
+    },
+    {
+      "description": "The merge queue tests every pull request on top of the latest main, so a pull request needs no rebase and rebuild each time main moves; only a conflict needs one. divbast/pisati keeps behind-base-branch until it has a queue.",
+      "matchRepositories": ["!divbast/pisati"],
+      "rebaseWhen": "conflicted"
     }
   ],
   "customDatasources": {
