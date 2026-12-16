@@ -8,7 +8,7 @@
       "prBodyNotes": ["The new binary's attestation is verified in CI before the image builds."]
     },
     {
-      "description": "A .NET major moves the DHI SDK and runtime together, in one pull request: an app built for one major does not start on another's runtime, and runtime-major.sh fails the build when the two differ. Patches and rebuilds move on their own: each app builds with TargetLatestRuntimePatch off, so it asks for x.0.0 and runs on whatever patch the runtime image has, and an SDK that DHI publishes before the matching runtime still builds an app that starts.",
+      "description": "A .NET major moves the DHI SDK and runtime together, in one pull request: an app built for one major does not start on another's runtime, and runtime-major.sh fails the build when the two differ. Minor, patch and digest moves ride in the build inputs pull request with the other image inputs. Each app builds with TargetLatestRuntimePatch off, so it asks for x.0.0 and runs on whatever patch the runtime image has, and an SDK that DHI publishes before the matching runtime still builds an app that starts.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["dhi.io/dotnet", "dhi.io/aspnetcore"],
       "matchUpdateTypes": ["major"],
