@@ -17,7 +17,9 @@ copy of the same settings.
   GitHub Actions, configuration migration PRs, pinned dev dependencies, the
   dashboard list of abandoned dependencies and a 3 day hold on npm packages.
   It lifts Renovate's hourly and concurrent PR limits, so a repository with
-  many pending updates is not held back, refreshes lock files on Mondays
+  many pending updates is not held back, rebases a pull request only when
+  it conflicts (the merge queue tests each one on the latest main, so being
+  behind is no reason to rebuild), refreshes lock files on Mondays
   and Tuesdays and adds those PRs to the merge queue by itself, and
   it carries four regex managers for build tools that no default manager
   reads in workflows: the BuildKit image (`image=moby/buildkit:v...@sha256:`),
@@ -156,12 +158,22 @@ pinned release:
 - `stall.yml` fails each day that updates have stopped flowing: a Renovate
   pull request stuck, or Renovate silent.
 
+Minor, patch and digest updates are grouped by area into three pull
+requests per repository, so each gets one CI run and a failure stays inside
+its area: `toolchain` (mise, composer, Go modules, npm), `workflow pins`
+(GitHub Actions and the build tools the shared regex managers pin) and
+`build inputs` (Dockerfile images and Python project dependencies). A major
+keeps its own pull request. A repository's own upstream inputs, lock file
+maintenance and every group a later rule names, such as the DHI packages,
+are not part of these three.
+
 Renovate moves every `divbast/ci` ref in one pull request, because ci's pin
 check refuses workflows that name more than one commit. The preset puts
 those refs in the `divbast/ci` group, and holds a new major of `divbast/ci`
-for approval on the Dependency Dashboard. A major is minted by any commit in
-ci that declares a `Breaking-change:` trailer; minor and patch releases keep
-merging by themselves.
+for approval on the Dependency Dashboard. A minor or patch of `divbast/ci`
+joins `workflow pins`, which also moves every ref in one commit. A major is
+minted by any commit in ci that declares a `Breaking-change:` trailer;
+minor and patch releases keep merging by themselves.
 
 ## Licence
 

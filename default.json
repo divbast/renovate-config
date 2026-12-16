@@ -4,7 +4,7 @@
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
   "semanticCommits": "disabled",
-  "rebaseWhen": "behind-base-branch",
+  "rebaseWhen": "conflicted",
   "automerge": true,
   "automergeType": "pr",
   "automergeStrategy": "squash",
@@ -143,6 +143,36 @@
       "matchPackageNames": ["divbast/ci"],
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true
+    },
+    {
+      "description": "A minor, patch or digest move of a local tool, Go module, PHP package or npm package joins one toolchain pull request, so a repository gets one CI run for them instead of one each, and a failure stays inside the toolchain. A major keeps its own pull request.",
+      "matchManagers": ["mise", "composer", "gomod", "npm"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "toolchain"
+    },
+    {
+      "description": "A minor, patch or digest move of a GitHub Action joins one workflow pins pull request, so a repository gets one CI run for them instead of one each. It sits after the divbast/ci rules, so a divbast/ci move that is not a major joins this group, and a divbast/ci major keeps its own group and its approval.",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "workflow pins"
+    },
+    {
+      "description": "The build tools the shared regex managers pin in workflows move in the same workflow pins pull request as the actions, for the same reason: one CI run, and a failure stays inside the workflows.",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": [
+        "moby/buildkit",
+        "docker/buildkit-syft-scanner",
+        "registry",
+        "jdx/mise"
+      ],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "workflow pins"
+    },
+    {
+      "description": "A minor, patch or digest move of a Dockerfile image or a Python project's dependency joins one build inputs pull request, so a repository gets one CI run for them instead of one each, and a failure stays inside the image build. Rules after this one keep their own groups, such as the DHI packages.",
+      "matchManagers": ["dockerfile", "pep621"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "build inputs"
     },
     {
       "description": "jq tags releases as jq-1.8.2. mise strips that prefix from aqua's registry entry; Renovate does not read the aqua registry, so without this every candidate version is discarded as unparseable and no PR is ever raised.",
