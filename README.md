@@ -18,7 +18,7 @@ copy of the same settings.
   dashboard list of abandoned dependencies and a 3 day hold on npm packages.
   It lifts Renovate's hourly and concurrent PR limits, so a repository with
   many pending updates is not held back, refreshes lock files on Mondays
-  and Tuesdays and merges those PRs by itself, and
+  and Tuesdays and adds those PRs to the merge queue by itself, and
   it carries four regex managers for build tools that no default manager
   reads in workflows: the BuildKit image (`image=moby/buildkit:v...@sha256:`),
   the SBOM scanner (`generator=docker/buildkit-syft-scanner:...@sha256:`),
