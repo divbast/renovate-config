@@ -18,7 +18,7 @@ copy of the same settings.
   dashboard list of abandoned dependencies and a 3 day hold on npm packages.
   It lifts Renovate's hourly and concurrent PR limits, so a repository with
   many pending updates is not held back, refreshes lock files on Mondays
-  and Tuesdays and merges those PRs by itself, and
+  and Tuesdays and adds those PRs to the merge queue by itself, and
   it carries four regex managers for build tools that no default manager
   reads in workflows: the BuildKit image (`image=moby/buildkit:v...@sha256:`),
   the SBOM scanner (`generator=docker/buildkit-syft-scanner:...@sha256:`),
@@ -147,11 +147,12 @@ This repository calls the shared workflows in `divbast/ci`, all at one
 pinned release:
 
 - `ci.yml` runs ci's `lint.yml`, and a `validate` job of its own that runs the
-  same validator as `just validate`. A `required` job needs both, and is the
-  one check main's ruleset asks for.
+  same validator as `just validate`, on every pull request and in the merge
+  queue. A `required` job needs both, and is the one check main's ruleset
+  asks for. A merge to main starts no run.
 - `renovate.yml` runs self-hosted Renovate for this repository alone. It
-  merges its own pull requests only while the repository variable
-  `RENOVATE_CONFIG_AUTOMERGE` is `enabled`.
+  adds its green pull requests to the merge queue only while the repository
+  variable `RENOVATE_CONFIG_AUTOMERGE` is `enabled`.
 - `stall.yml` fails each day that updates have stopped flowing: a Renovate
   pull request stuck, or Renovate silent.
 
