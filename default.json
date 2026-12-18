@@ -96,7 +96,7 @@
     },
     {
       "customType": "regex",
-      "description": "The date of DHI's package index that apt.toml's [index] date records, from the dhi-index datasource above. A new date is the daily signal to resolve the lock again, so a build DHI has since replaced leaves apt.lock.json the next day. The datasource returns the same digits, so no replace template is needed. The versioning reads the day as the major and the time of day as the minor, so that a rule below can refuse a second move on the same day.",
+      "description": "The date of DHI's package index that apt.toml's [index] date records, from the dhi-index datasource above. A new date is the daily signal to resolve the lock again, so a build DHI has since replaced leaves apt.lock.json the next day. The datasource returns the same 14 digits, so no replace template is needed. The versioning reads the day as the major and the time of day as the minor, so a date with a time of day, which apt.toml held before the datasource gave whole days, is older than any later day and newer than its own day's 000000: it moves on the next day by itself.",
       "managerFilePatterns": ["/(^|/)apt\\.toml$/"],
       "matchStrings": ["(?:^|\\n)date[ \\t]*=[ \\t]*\"(?<currentValue>\\d{14})\""],
       "depNameTemplate": "dhi-index",
@@ -105,13 +105,6 @@
     }
   ],
   "packageRules": [
-    {
-      "description": "The DHI images and packages pull request is opened or updated only from 12:00 to 23:59 UTC, and merges at any hour once green. DHI publishes its index every hour or so, and each publish moved the branch again, so its build and the merge queue's never got the 2 hours or more they need without a push. Outside the window the branch stands still: the pull request's last push of the day comes before midnight, which leaves 12 quiet hours for it to build and merge, and a red or conflicted one waits for the next window. Every repository's Renovate cron fires every 6 hours, so the window holds 2 scheduled runs whatever the cron's minute and hour, and a run GitHub starts hours late, or skips, still leaves one inside, besides the runs a merge or a finished build starts. It matches on the group's name, so a member that a repository adds to the group with its own rule is held too. Renovate applies the rules twice to each update, and this rule comes first so that the second time it sees the group name every other rule gave on the first: a later rule, such as the one for build inputs, can set another group before the rule that names this one sets it back.",
-      "matchJsonata": ["groupName = 'DHI images and packages'"],
-      "schedule": ["* 12-23 * * *"],
-      "updateNotScheduled": false,
-      "timezone": "UTC"
-    },
     {
       "description": "Subject prefix for the local toolchain: mise.toml, composer-pinned tools, Go modules and npm-pinned tools such as a CSS build's compiler. Kernel style, 'subsystem: short description', because these are commits on main like any other.",
       "matchManagers": [
@@ -252,18 +245,12 @@
       "enabled": false
     },
     {
-      "description": "DHI's index date moves at most once a day, in the DHI images and packages pull request, which a newer date updates in place: the day is the version's major and the time its minor, so a second publish on the same day is no update. A new date is no major of anything, so it never gets a branch of its own for majors. It moves with the roots, as the lock is resolved from both: an index pull request merged before the roots it needs would fail. It is DHI's own signal and is not held for 3 days.",
+      "description": "DHI's index date moves at most once a day, in the DHI images and packages pull request, which a newer date updates in place: the datasource gives the whole day, so a second publish on the same day is no update. A new date is no major of anything, so it never gets a branch of its own for majors. It moves with the roots, as the lock is resolved from both: an index pull request merged before the roots it needs would fail. It is DHI's own signal and is not held for 3 days.",
       "matchDatasources": ["custom.dhi-index"],
       "groupName": "DHI images and packages",
       "separateMajorMinor": false,
       "separateMultipleMajor": false,
       "minimumReleaseAge": null
-    },
-    {
-      "description": "A later publish of DHI's index on a day apt.toml already records is not proposed; the next day's is.",
-      "matchDatasources": ["custom.dhi-index"],
-      "matchUpdateTypes": ["minor"],
-      "enabled": false
     },
     {
       "description": "DHI's Python runtime and its -dev image move in the DHI images and packages pull request, in every file that names them: a Containerfile's FROM, and apt.toml's stage, status and overlay images, which must be the same image as that FROM. An app's venv is built by the -dev image's Python and run by the runtime's, so the two must be the same Python. Every repository that builds on DHI's Python installs DHI packages through apt.toml, whose roots the images also carry, so the images and the roots move together, as the rule for DHI build packages above says. A new DHI Python runs the repository's own command too, by its own rule, since a branch runs every task its updates name. Renovate opens one pull request for a new tag and for a rebuilt digest alike.",
@@ -298,10 +285,10 @@
   ],
   "customDatasources": {
     "dhi-index": {
-      "description": "The date of Docker Hardened Images' Debian package index, from the Date: line of its InRelease file, as YYYYMMDDhhmmss in UTC, which an apt.toml's [index] date holds. The file is read line by line, and the one release is that date, with the same instant as its timestamp.",
+      "description": "The day of Docker Hardened Images' Debian package index, from the Date: line of its InRelease file, as YYYYMMDD000000 in UTC, the form an apt.toml's [index] date holds. The file is read line by line, and the one release is the start of that day, which is its timestamp too. DHI publishes the index every hour or so; a release that moved with each publish would push the DHI images and packages branch again every time, and its build and the merge queue's, about 2 hours together, would never finish between two pushes. The day moves once a day. divbast-apt-lock fetches the index live and reads the date only as one of a stage's inputs, so any 14 digits resolve, and a new day is what makes it resolve the lock again.",
       "defaultRegistryUrlTemplate": "https://dhi.io/deb/debian/main/dists/trixie/InRelease",
       "format": "plain",
-      "transformTemplates": ["($ms := $toMillis($substringAfter(releases[$substring(version, 0, 6) = \"Date: \"][0].version, \"Date: \"), \"[FNn,3-3], [D01] [MNn,3-3] [Y0001] [H01]:[m01]:[s01] [Z0000]\"); {\"releases\": [{\"version\": $fromMillis($ms, \"[Y0001][M01][D01][H01][m01][s01]\"), \"releaseTimestamp\": $fromMillis($ms)}]})"]
+      "transformTemplates": ["($ms := $toMillis($substringAfter(releases[$substring(version, 0, 6) = \"Date: \"][0].version, \"Date: \"), \"[FNn,3-3], [D01] [MNn,3-3] [Y0001] [H01]:[m01]:[s01] [Z0000]\"); $day := $ms - $ms % 86400000; {\"releases\": [{\"version\": $fromMillis($day, \"[Y0001][M01][D01][H01][m01][s01]\"), \"releaseTimestamp\": $fromMillis($day)}]})"]
     }
   }
 }
