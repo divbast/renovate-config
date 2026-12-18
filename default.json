@@ -106,6 +106,13 @@
   ],
   "packageRules": [
     {
+      "description": "The DHI images and packages pull request is opened or updated only from 12:00 to 23:59 UTC, and merges at any hour once green. DHI publishes its index every hour or so, and each publish moved the branch again, so its build and the merge queue's never got the 2 hours or more they need without a push. Outside the window the branch stands still: the pull request's last push of the day comes before midnight, which leaves 12 quiet hours for it to build and merge, and a red or conflicted one waits for the next window. Every repository's Renovate cron fires every 6 hours, so the window holds 2 scheduled runs whatever the cron's minute and hour, and a run GitHub starts hours late, or skips, still leaves one inside, besides the runs a merge or a finished build starts. It matches on the group's name, so a member that a repository adds to the group with its own rule is held too. Renovate applies the rules twice to each update, and this rule comes first so that the second time it sees the group name every other rule gave on the first: a later rule, such as the one for build inputs, can set another group before the rule that names this one sets it back.",
+      "matchJsonata": ["groupName = 'DHI images and packages'"],
+      "schedule": ["* 12-23 * * *"],
+      "updateNotScheduled": false,
+      "timezone": "UTC"
+    },
+    {
       "description": "Subject prefix for the local toolchain: mise.toml, composer-pinned tools, Go modules and npm-pinned tools such as a CSS build's compiler. Kernel style, 'subsystem: short description', because these are commits on main like any other.",
       "matchManagers": [
         "mise",
