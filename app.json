@@ -106,18 +106,6 @@
       "enabled": false
     },
     {
-      "description": "A new DHI Python in oci-image-template's Python layer moves its uv project with it: pyproject.toml's requires-python, uv.lock and ty.toml's python-version name the image's Python, so a new minor leaves them stale until the layer's own command runs, go run ./layers/python/cmd/divbast-pins -C layers/python, which ci's Renovate allows. It runs uv lock, so python and uv are installed for it, python first: Containerbase installs uv as a tool of a Python it needs already. Only the Containerfile's images match: the layer's apt.toml names the -dev image too, and a rule's postUpgradeTasks replace an earlier rule's, so this rule must leave the apt.toml update to its own rule, whose task the branch runs as well.",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["dhi.io/python"],
-      "matchFileNames": ["layers/python/Containerfile"],
-      "postUpgradeTasks": {
-        "commands": ["go run ./layers/python/cmd/divbast-pins -C layers/python"],
-        "fileFilters": ["layers/python/pyproject.toml", "layers/python/uv.lock", "layers/python/ty.toml"],
-        "executionMode": "branch",
-        "installTools": { "golang": {}, "python": {}, "uv": {} }
-      }
-    },
-    {
       "description": "The Python mise.toml pins, for uv to lock with and divbast-pins -check to run offline, is the release of the image's DHI Python, whose requires-python it must meet; so it moves in the pull request of the DHI images and packages group, which the DHI Python images are in.",
       "matchManagers": ["mise"],
       "matchDepNames": ["core:python"],
