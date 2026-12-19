@@ -104,11 +104,11 @@ copy of the same settings.
   Renovate's `pep621` manager moves its `uv.lock` within the ranges of its
   generated `pyproject.toml`, never a range (`rangeStrategy`
   `in-range-only`), and lock file maintenance runs `uv lock --upgrade`; a
-  new DHI Python runs the layer's own `divbast-pins`, which moves
-  `pyproject.toml`, `uv.lock` and `ty.toml` with it, and takes the Python
-  a `mise.toml` pins along in the "DHI images and packages" group; the
-  command runs `uv lock`, so the task installs `python` before `uv`, which
-  Containerbase installs as a tool of a Python. A `pep621` update that
+  new DHI Python in the layer is handled by a rule in the template's own
+  `renovate.json`, not here: it runs the layer's `divbast-pins`, which moves
+  `pyproject.toml`, `uv.lock` and `ty.toml` with it. This preset only takes
+  the Python a `mise.toml` pins along in the "DHI images and packages"
+  group. A `pep621` update that
   would rewrite a range, which only a security update can propose, since
   its own range strategy overrides `in-range-only`, is dropped: the
   generated range belongs to `python/sources.toml`, which a person
