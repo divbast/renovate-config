@@ -45,7 +45,7 @@ ci-checkout:
 validate:
     #!/usr/bin/env bash
     set -euo pipefail
-    image=ghcr.io/renovatebot/renovate:45.43.9@sha256:f3d7d44dd6a40893b79d349992df3579bafe74ef42369ca6b6b8e6f087e0013b
+    image=ghcr.io/renovatebot/renovate:45.44.0@sha256:6bc7bcac5334357e4d152e90f49ea88e0a06ae93717a800a4a133693f6de7586
     docker run --rm -v "$PWD:/w:ro" -w /w "${image}" renovate-config-validator --strict --no-global default.json app.json renovate.json
     check=(docker run --rm -v "$PWD:/w:ro" -w /w --entrypoint node "${image}" check-managers.js)
     "${check[@]}" default.json app.json renovate.json
