@@ -253,9 +253,10 @@
       "minimumReleaseAge": null
     },
     {
-      "description": "DHI's Python runtime and its -dev image move in the DHI images and packages pull request, in every file that names them: a Containerfile's FROM, and apt.toml's stage, status and overlay images, which must be the same image as that FROM. An app's venv is built by the -dev image's Python and run by the runtime's, so the two must be the same Python. Every repository that builds on DHI's Python installs DHI packages through apt.toml, whose roots the images also carry, so the images and the roots move together, as the rule for DHI build packages above says. A new DHI Python runs the repository's own command too, by its own rule, since a branch runs every task its updates name. Renovate opens one pull request for a new tag and for a rebuilt digest alike.",
+      "description": "Every DHI image moves in the DHI images and packages pull request, in every file that names it: a Containerfile's FROM or ARG, and apt.toml's stage, status and overlay images, which must be the same image as that FROM. When an image sat in no group, or in a group of its own, its two files moved in two pull requests that each failed until the other merged, as dhi.io/git's did in divbast/baikal-oci-image. A repository that builds on DHI installs packages through apt.toml, whose roots the images also carry, so the images and the roots move together, as the rule for DHI build packages above says. DHI's Python runtime and its -dev image are in it too: an app's venv is built by the -dev image's Python and run by the runtime's, so the two must be the same Python. Majors come with the rest, since a dated tag such as dhi.io/static's is one. Rules after this one, here and in app.json, keep their own groups for the images they name, such as DHI's .NET and Node majors, and a repository's own rules run their commands for the images they name, since a branch runs every task its updates name. Renovate opens one pull request for a new tag and for a rebuilt digest alike.",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["dhi.io/python"],
+      "matchPackageNames": ["dhi.io/**"],
+      "matchRepositories": ["!divbast/pisati"],
       "groupName": "DHI images and packages",
       "separateMajorMinor": false,
       "separateMultipleMajor": false
