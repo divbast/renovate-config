@@ -41,6 +41,8 @@ copy of the same settings.
   `aqua:` tool by GitHub release, so a tag without a release, or whose
   assets are not uploaded yet, is never proposed; trivy keeps its Docker
   Hub lookup and jq its tag prefix. It opens a security update at once.
+  It runs `go mod tidy` after each Go module update (`gomodTidy`), so `go.sum`
+  keeps no line only the old version needed.
   It restates Renovate's `ignorePaths` without `**/test/**` and
   `**/tests/**`, so a dependency inside a test folder gets updates too. A
   repository that must keep one ignored lists it in its own `ignorePaths`,
