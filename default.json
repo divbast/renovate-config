@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:best-practices"],
+  "ignorePresets": ["security:minimumReleaseAgeNpm"],
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
   "semanticCommits": "disabled",
@@ -28,11 +29,9 @@
     "schedule": ["* * * * 1-2"],
     "automerge": true
   },
-  "minimumReleaseAge": "3 days",
-  "minimumReleaseAgeBehaviour": "timestamp-optional",
   "logLevelRemap": [
     {
-      "description": "An update Renovate cannot date, such as a rebuilt digest on a registry that gives no timestamp, is not held, by choice: minimumReleaseAgeBehaviour is timestamp-optional. Renovate still warns, on every run, that it went ahead without a timestamp, and each warning is listed under Repository Problems on the Dependency Dashboard, where it reads as something to fix. Info keeps the line in the run's log and off the dashboard.",
+      "description": "divbast/pisati alone is held (see its minimumReleaseAge rule below, which also holds npm packages, as ignorePresets turns off config:best-practices's own npm hold for every repository), and an update Renovate cannot date there, such as a rebuilt digest on a registry that gives no timestamp, is not held, by choice: minimumReleaseAgeBehaviour is timestamp-optional. Renovate still warns, on every run, that it went ahead without a timestamp, and each warning is listed under Repository Problems on the Dependency Dashboard, where it reads as something to fix. Info keeps the line in the run's log and off the dashboard. logLevelRemap is a repository option that a packageRule cannot carry, so it stays here, and it matches nothing in a repository without that hold.",
       "matchMessage": "/^Some (release|upgrade)\\(s\\) did not have a releaseTimestamp, but as we're running with minimumReleaseAgeBehaviour=timestamp-optional, proceeding/",
       "newLogLevel": "info"
     }
@@ -179,6 +178,11 @@
       "groupName": "build inputs"
     },
     {
+      "description": "A mise aqua: tool is looked up by GitHub release, not by git tag, which is what Renovate does for it otherwise. mise installs from the release's assets, so a tag with no release, or a tag whose assets are not uploaded yet, as grype's v0.123.0 was, is never proposed. The rules after this one keep their own datasource for jq's tag prefix and for trivy, which is looked up on Docker Hub.",
+      "matchDepNames": ["/^aqua:/"],
+      "overrideDatasource": "github-releases"
+    },
+    {
       "description": "jq tags releases as jq-1.8.2. mise strips that prefix from aqua's registry entry; Renovate does not read the aqua registry, so without this every candidate version is discarded as unparseable and no PR is ever raised.",
       "matchDepNames": ["aqua:jqlang/jq"],
       "extractVersion": "^jq-(?<version>.+)"
@@ -245,12 +249,11 @@
       "enabled": false
     },
     {
-      "description": "DHI's index date moves at most once a day, in the DHI images and packages pull request, which a newer date updates in place: the datasource gives the whole day, so a second publish on the same day is no update. A new date is no major of anything, so it never gets a branch of its own for majors. It moves with the roots, as the lock is resolved from both: an index pull request merged before the roots it needs would fail. It is DHI's own signal and is not held for 3 days.",
+      "description": "DHI's index date moves at most once a day, in the DHI images and packages pull request, which a newer date updates in place: the datasource gives the whole day, so a second publish on the same day is no update. A new date is no major of anything, so it never gets a branch of its own for majors. It moves with the roots, as the lock is resolved from both: an index pull request merged before the roots it needs would fail.",
       "matchDatasources": ["custom.dhi-index"],
       "groupName": "DHI images and packages",
       "separateMajorMinor": false,
-      "separateMultipleMajor": false,
-      "minimumReleaseAge": null
+      "separateMultipleMajor": false
     },
     {
       "description": "Every DHI image moves in the DHI images and packages pull request, in every file that names it: a Containerfile's FROM or ARG, and apt.toml's stage, status and overlay images, which must be the same image as that FROM. When an image sat in no group, or in a group of its own, its two files moved in two pull requests that each failed until the other merged, as dhi.io/git's did in divbast/baikal-oci-image. A repository that builds on DHI installs packages through apt.toml, whose roots the images also carry, so the images and the roots move together, as the rule for DHI build packages above says. DHI's Python runtime and its -dev image are in it too: an app's venv is built by the -dev image's Python and run by the runtime's, so the two must be the same Python. Majors come with the rest, since a dated tag such as dhi.io/static's is one. Rules after this one, here and in app.json, keep their own groups for the images they name, such as DHI's .NET and Node majors, and a repository's own rules run their commands for the images they name, since a branch runs every task its updates name. Renovate opens one pull request for a new tag and for a rebuilt digest alike.",
@@ -274,8 +277,18 @@
       }
     },
     {
-      "description": "Every release of outside code waits 3 days before Renovate proposes it, by minimumReleaseAge above, so a bad or pulled release has time to be found before a divbast repository takes it. divbast's own releases, its actions and reusable workflows, Go modules and images, are built and tested in the divbast organisation, so they never wait. This rule is the preset's last, so no rule above it holds them again. Security updates are not held either: Renovate opens them at once.",
-      "matchPackageNames": ["divbast/**", "github.com/divbast/**", "ghcr.io/divbast/**"],
+      "description": "divbast/pisati alone holds every release of outside code, npm packages included, for 3 days before Renovate proposes it, so a bad or pulled release has time to be found before pisati takes it. An update Renovate cannot date, such as a rebuilt digest on a registry that gives no timestamp, is not held. divbast's own releases, its actions and reusable workflows, Go modules and images, and DHI's index date never wait, as before. Security updates are not held either. Every other repository takes the newest release at once.",
+      "matchRepositories": ["divbast/pisati"],
+      "matchPackageNames": ["!divbast/**", "!github.com/divbast/**", "!ghcr.io/divbast/**"],
+      "matchDatasources": ["!custom.dhi-index"],
+      "minimumReleaseAge": "3 days",
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "description": "divbast/pisati's npm packages keep the exceptions that config:best-practices's npm hold, switched off above for every repository, had: a lock file maintenance, a replacement, a pin, a bump, a lockfile update and a rollback carry no release date, or are made by npm itself, so the 3 days above do not apply to them. Lock file maintenance would otherwise pass the age to npm as its --before date. The list is the one Renovate 45.44.1's security:minimumReleaseAgeNpm preset gives.",
+      "matchRepositories": ["divbast/pisati"],
+      "matchDatasources": ["npm"],
+      "matchUpdateTypes": ["lockFileMaintenance", "replacement", "pin", "bump", "lockfileUpdate", "rollback"],
       "minimumReleaseAge": null
     },
     {
