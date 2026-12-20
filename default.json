@@ -12,7 +12,8 @@
   "platformAutomerge": false,
   "ignoreTests": false,
   "description": [
-    "ignorePaths replaces config:best-practices's list rather than merging with it, so the list is restated: it is the one Renovate 45.1.0's :ignoreModulesAndTests preset gives (lib/config/presets/internal/default.preset.ts, lines 306-317), without **/test/** and **/tests/**. Test folders are read, so that a dependency a test uses, such as a test module's go.mod, gets updates like any other. A repository that must keep one ignored names it in its own renovate.json, as divbast/pisati does for test/acceptance."
+    "ignorePaths replaces config:best-practices's list rather than merging with it, so the list is restated: it is the one Renovate 45.1.0's :ignoreModulesAndTests preset gives (lib/config/presets/internal/default.preset.ts, lines 306-317), without **/test/** and **/tests/**. Test folders are read, so that a dependency a test uses, such as a test module's go.mod, gets updates like any other. A repository that must keep one ignored names it in its own renovate.json, as divbast/pisati does for test/acceptance.",
+    "postUpdateOptions turns on go mod tidy after each Go module update, so go.sum loses the lines only the old version needed, which go mod tidy -diff in just lint refuses. Only the gomod manager reads gomodTidy. It is set here and not in a gomod packageRule because Renovate takes a branch's artifact options from its first update alone (lib/workers/repository/updates/generate.ts), and in the toolchain group that is often a mise tool: a gomod rule's option then never reached go.mod, as in divbast/chromium-oci-image#53. Renovate still skips the tidy on a major, which changes the import path and needs a person."
   ],
   "ignorePaths": [
     "**/node_modules/**",
@@ -24,6 +25,7 @@
     "**/.mise/locks/**",
     "**/.config/mise/locks/**"
   ],
+  "postUpdateOptions": ["gomodTidy"],
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": ["* * * * 1-2"],
