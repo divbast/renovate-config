@@ -14,9 +14,11 @@ copy of the same settings.
   the `build:` prefix for Dockerfile updates, the trivy lookup, and the Go and
   jq rules that apply wherever those tools appear. It extends Renovate's
   `config:best-practices`, which adds digest pins for Docker images and
-  GitHub Actions, configuration migration PRs, pinned dev dependencies, the
-  dashboard list of abandoned dependencies and a 3 day hold on npm packages.
-  It lifts Renovate's hourly and concurrent PR limits, so a repository with
+  GitHub Actions, configuration migration PRs, pinned dev dependencies and
+  the dashboard list of abandoned dependencies. It switches off
+  best-practices's 3 day hold on npm packages, with `ignorePresets`, so
+  there is no Renovate hold apart from divbast/pisati's. It lifts
+  Renovate's hourly and concurrent PR limits, so a repository with
   many pending updates is not held back, rebases a pull request only when
   it conflicts (the merge queue tests each one on the latest main, so being
   behind is no reason to rebuild; `divbast/pisati` keeps rebasing on every
@@ -28,14 +30,17 @@ copy of the same settings.
   the rehearsal registry (a `docker run ... registry:...@sha256:` line under
   a `# renovate: registry` marker) and `MISE_VERSION` (under a
   `# renovate: datasource=github-releases depName=jdx/mise` marker). It
-  holds every release of outside code for 3 days before proposing it, so a
-  bad or pulled release has time to be found first. It never holds
-  divbast's own (`divbast/**`, `github.com/divbast/**` and
-  `ghcr.io/divbast/**`), which are built and tested in the divbast
-  organisation. An update Renovate cannot date, such as a rebuilt digest
-  on a registry that gives no timestamp, is not held, and Renovate's
-  warning that it went ahead without one is lowered to info, which keeps
-  it off the Dependency Dashboard. It opens a security update at once.
+  takes every release at once, with no hold, apart from divbast/pisati,
+  which holds every release of outside code for 3 days before
+  proposing it, so a bad or pulled release has time to be found first. It
+  never holds divbast's own (`divbast/**`, `github.com/divbast/**` and
+  `ghcr.io/divbast/**`) or DHI's index date, and an update Renovate cannot
+  date, such as a rebuilt digest on a registry that gives no timestamp, is
+  not held. Renovate's warning that it went ahead without one is lowered to
+  info, which keeps it off the Dependency Dashboard. It looks up every mise
+  `aqua:` tool by GitHub release, so a tag without a release, or whose
+  assets are not uploaded yet, is never proposed; trivy keeps its Docker
+  Hub lookup and jq its tag prefix. It opens a security update at once.
   It restates Renovate's `ignorePaths` without `**/test/**` and
   `**/tests/**`, so a dependency inside a test folder gets updates too. A
   repository that must keep one ignored lists it in its own `ignorePaths`,
@@ -113,9 +118,7 @@ copy of the same settings.
   its own range strategy overrides `in-range-only`, is dropped: the
   generated range belongs to `python/sources.toml`, which a person
   changes. uv in `mise.toml` and
-  the uv image share the group "uv", but the image's bump may come alone:
-  Docker tags carry no release date, so the 3-day hold delays only the
-  mise.toml uv, which joins that pull request once it is 3 days old. The
+  the uv image share the group "uv". The
   Node layer's `divbast-pins` moves its pnpm pin in the same pull request
   as a new pnpm. divbast/ci's Renovate allows each of those commands.
 
