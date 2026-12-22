@@ -76,6 +76,8 @@ copy of the same settings.
   resolved once on the whole set. Majors come too, since a package listed
   beside the `-dev` package that needs its exact version must move with
   it; a repository caps a major with its own `allowedVersions`, on both.
+  A DHI Node major alone has a branch of its own, `major-dhi-node`, so a
+  repository can hold it for approval without holding the rest.
   A repository whose `apt.toml` names another DHI image family puts that
   family in the same group with its own rule. Each package is
   read a second time, as the dependency type `dhi-rollback`, which only

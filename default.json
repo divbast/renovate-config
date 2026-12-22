@@ -267,6 +267,21 @@
       "separateMultipleMajor": false
     },
     {
+      "description": "A DHI Node major is proposed apart from Node's minors and digests, which stay in the DHI images and packages group. The rule above would propose only the newest major, in that group's one branch. Renovate asks for Dependency Dashboard approval only when it creates a branch, so a major that a repository holds with dependencyDashboardApproval would join an open group branch without it, as in divbast/changedetection-oci-image#130, or, with no branch open, hold back the whole group. separateMajorMinor is read at lookup, so this rule cannot name an update type. pisati is not part of the DHI group.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["dhi.io/node"],
+      "matchRepositories": ["!divbast/pisati"],
+      "separateMajorMinor": true
+    },
+    {
+      "description": "A DHI Node major has a branch of its own, major-dhi-node, named after Node, so a repository that holds it for approval shows it as Node's on the Dependency Dashboard. oci-image-template's Node layer groups under the same name.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["dhi.io/node"],
+      "matchRepositories": ["!divbast/pisati"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "DHI Node"
+    },
+    {
       "description": "Whatever moves in a repository's root apt.toml, a root, an image or the index date, changes the inputs apt.lock.json was resolved from, and divbast/ci's divbast-apt-lock -check fails until it is resolved again. So the same pull request runs the repository's go run ./cmd/divbast-ci-checkout, which puts divbast/ci at its pinned commit into .ci, then divbast-apt-lock from there, both of which ci's Renovate allows. A Containerfile FROM that moves in the same branch as an apt.toml image is covered, since a branch runs every task its updates name. A repository whose apt.toml sits deeper names its own command in its own rule.",
       "matchManagers": ["custom.regex"],
       "matchFileNames": ["apt.toml"],
