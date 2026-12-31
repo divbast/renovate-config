@@ -282,13 +282,13 @@
       "groupName": "DHI Node"
     },
     {
-      "description": "Whatever moves in a repository's root apt.toml, a root, an image or the index date, changes the inputs apt.lock.json was resolved from, and divbast/ci's divbast-apt-lock -check fails until it is resolved again. So the same pull request runs the repository's go run ./cmd/divbast-ci-checkout, which puts divbast/ci at its pinned commit into .ci, then divbast-apt-lock from there, both of which ci's Renovate allows. A Containerfile FROM that moves in the same branch as an apt.toml image is covered, since a branch runs every task its updates name. A repository whose apt.toml sits deeper names its own command in its own rule.",
+      "description": "Whatever moves in a repository's root apt.toml, a root, an image or the index date, changes the inputs apt.lock.json was resolved from, and divbast/ci's divbast-apt-lock -check fails until it is resolved again. So the same pull request runs the repository's go run ./cmd/divbast-ci-checkout, which puts divbast/ci at its pinned commit into .ci, then divbast-apt-lock from there, both of which ci's Renovate allows. A Containerfile FROM that moves in the same branch as an apt.toml image is covered, since a branch runs every task its updates name. apt.toml is among the files the task may change: divbast-apt-lock fills in the version of a root that an update left empty, as when a package's name holds its major version. A repository whose apt.toml sits deeper names its own command in its own rule.",
       "matchManagers": ["custom.regex"],
       "matchFileNames": ["apt.toml"],
       "commitMessagePrefix": "build:",
       "postUpgradeTasks": {
         "commands": ["go run ./cmd/divbast-ci-checkout", "go -C .ci run ./cmd/divbast-apt-lock -C .."],
-        "fileFilters": ["apt.lock.json"],
+        "fileFilters": ["apt.toml", "apt.lock.json"],
         "executionMode": "branch",
         "installTools": { "golang": {} }
       }

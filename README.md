@@ -87,7 +87,8 @@ copy of the same settings.
   ways. Any update to a root `apt.toml` runs `go run
   ./cmd/divbast-ci-checkout` and then `go -C .ci run
   ./cmd/divbast-apt-lock -C ..` in the same pull request, which writes
-  `apt.lock.json` again; divbast/ci's Renovate allows both.
+  `apt.lock.json` again, and in `apt.toml` the version of a root that an
+  update left empty; divbast/ci's Renovate allows both.
 - `app.json` is for the repositories that build an image. It adds the
   FrankenPHP label and PR note, groups a major of
   `dhi.io/dotnet` and `dhi.io/aspnetcore` so the .NET SDK and runtime move
