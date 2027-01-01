@@ -5,14 +5,15 @@
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
   "semanticCommits": "disabled",
-  "rebaseWhen": "behind-base-branch",
+  "rebaseWhen": "conflicted",
   "automerge": true,
   "automergeType": "pr",
   "automergeStrategy": "squash",
   "platformAutomerge": false,
   "ignoreTests": false,
   "description": [
-    "ignorePaths replaces config:best-practices's list rather than merging with it, so the list is restated: it is the one Renovate 45.1.0's :ignoreModulesAndTests preset gives (lib/config/presets/internal/default.preset.ts, lines 306-317), without **/test/** and **/tests/**. Test folders are read, so that a dependency a test uses, such as a test module's go.mod, gets updates like any other. A repository that must keep one ignored names it in its own renovate.json, as divbast/pisati does for test/acceptance.",
+    "ignorePaths replaces config:best-practices's list rather than merging with it, so the list is restated: it is the one Renovate 45.1.0's :ignoreModulesAndTests preset gives (lib/config/presets/internal/default.preset.ts, lines 306-317), without **/test/** and **/tests/**. Test folders are read, so that a dependency a test uses, such as a test module's go.mod, gets updates like any other. A repository that must keep one ignored names it in its own renovate.json.",
+    "rebaseWhen is conflicted because the merge queue tests every pull request on top of the latest main, so a pull request needs no rebase and rebuild each time main moves; only a conflict needs one.",
     "postUpdateOptions turns on go mod tidy after each Go module update, so go.sum loses the lines only the old version needed, which go mod tidy -diff in just lint refuses. Only the gomod manager reads gomodTidy. It is set here and not in a gomod packageRule because Renovate takes a branch's artifact options from its first update alone (lib/workers/repository/updates/generate.ts), and in the toolchain group that is often a mise tool: a gomod rule's option then never reached go.mod, as in divbast/chromium-oci-image#53. Renovate still skips the tidy on a major, which changes the import path and needs a person."
   ],
   "ignorePaths": [
@@ -31,13 +32,6 @@
     "schedule": ["* * * * 1-2"],
     "automerge": true
   },
-  "logLevelRemap": [
-    {
-      "description": "divbast/pisati alone is held (see its minimumReleaseAge rule below, which also holds npm packages, as ignorePresets turns off config:best-practices's own npm hold for every repository), and an update Renovate cannot date there, such as a rebuilt digest on a registry that gives no timestamp, is not held, by choice: minimumReleaseAgeBehaviour is timestamp-optional. Renovate still warns, on every run, that it went ahead without a timestamp, and each warning is listed under Repository Problems on the Dependency Dashboard, where it reads as something to fix. Info keeps the line in the run's log and off the dashboard. logLevelRemap is a repository option that a packageRule cannot carry, so it stays here, and it matches nothing in a repository without that hold.",
-      "matchMessage": "/^Some (release|upgrade)\\(s\\) did not have a releaseTimestamp, but as we're running with minimumReleaseAgeBehaviour=timestamp-optional, proceeding/",
-      "newLogLevel": "info"
-    }
-  ],
   "commitMessageAction": "update",
   "commitBody": "{{#if (equals updateType 'digest')}}Upstream rebuilt the tag, so the pinned digest is stale.{{else}}Upstream published a newer release.{{/if}}\n\nDeveloped-by: Aryan Ameri <github@aryan.ameri.coffee>\nAssisted-by: <Renovate:renovate-{{{renovateVersion}}}>",
   "customManagers": [
@@ -149,14 +143,12 @@
       "description": "A minor, patch or digest move of a local tool, Go module, PHP package or npm package joins one toolchain pull request, so a repository gets one CI run for them instead of one each, and a failure stays inside the toolchain. A major keeps its own pull request.",
       "matchManagers": ["mise", "composer", "gomod", "npm"],
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
-      "matchRepositories": ["!divbast/pisati"],
       "groupName": "toolchain"
     },
     {
       "description": "A minor, patch or digest move of a GitHub Action, or of another pin the github-actions manager reads in a workflow, such as a container or service image, joins one workflow pins pull request, so a repository gets one CI run for them instead of one each. It sits after the divbast/ci rules, so a divbast/ci move that is not a major joins this group, and a divbast/ci major keeps its own group and its approval.",
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
-      "matchRepositories": ["!divbast/pisati"],
       "groupName": "workflow pins"
     },
     {
@@ -169,14 +161,12 @@
         "jdx/mise"
       ],
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
-      "matchRepositories": ["!divbast/pisati"],
       "groupName": "workflow pins"
     },
     {
       "description": "A minor, patch or digest move of a Dockerfile image or a Python project's dependency joins one build inputs pull request, so a repository gets one CI run for them instead of one each, and a failure stays inside the image build. Rules after this one keep their own groups, such as the DHI packages.",
       "matchManagers": ["dockerfile", "pep621"],
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
-      "matchRepositories": ["!divbast/pisati"],
       "groupName": "build inputs"
     },
     {
@@ -261,23 +251,20 @@
       "description": "Every DHI image moves in the DHI images and packages pull request, in every file that names it: a Containerfile's FROM or ARG, and apt.toml's stage, status and overlay images, which must be the same image as that FROM. When an image sat in no group, or in a group of its own, its two files moved in two pull requests that each failed until the other merged, as dhi.io/git's did in divbast/baikal-oci-image. A repository that builds on DHI installs packages through apt.toml, whose roots the images also carry, so the images and the roots move together, as the rule for DHI build packages above says. DHI's Python runtime and its -dev image are in it too: an app's venv is built by the -dev image's Python and run by the runtime's, so the two must be the same Python. Majors come with the rest, since a dated tag such as dhi.io/static's is one. Rules after this one, here and in app.json, keep their own groups for the images they name, such as DHI's .NET and Node majors, and a repository's own rules run their commands for the images they name, since a branch runs every task its updates name. Renovate opens one pull request for a new tag and for a rebuilt digest alike.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["dhi.io/**"],
-      "matchRepositories": ["!divbast/pisati"],
       "groupName": "DHI images and packages",
       "separateMajorMinor": false,
       "separateMultipleMajor": false
     },
     {
-      "description": "A DHI Node major is proposed apart from Node's minors and digests, which stay in the DHI images and packages group. The rule above would propose only the newest major, in that group's one branch. Renovate asks for Dependency Dashboard approval only when it creates a branch, so a major that a repository holds with dependencyDashboardApproval would join an open group branch without it, as in divbast/changedetection-oci-image#130, or, with no branch open, hold back the whole group. separateMajorMinor is read at lookup, so this rule cannot name an update type. pisati is not part of the DHI group.",
+      "description": "A DHI Node major is proposed apart from Node's minors and digests, which stay in the DHI images and packages group. The rule above would propose only the newest major, in that group's one branch. Renovate asks for Dependency Dashboard approval only when it creates a branch, so a major that a repository holds with dependencyDashboardApproval would join an open group branch without it, as in divbast/changedetection-oci-image#130, or, with no branch open, hold back the whole group. separateMajorMinor is read at lookup, so this rule cannot name an update type.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["dhi.io/node"],
-      "matchRepositories": ["!divbast/pisati"],
       "separateMajorMinor": true
     },
     {
       "description": "A DHI Node major has a branch of its own, major-dhi-node, named after Node, so a repository that holds it for approval shows it as Node's on the Dependency Dashboard. oci-image-template's Node layer groups under the same name.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["dhi.io/node"],
-      "matchRepositories": ["!divbast/pisati"],
       "matchUpdateTypes": ["major"],
       "groupName": "DHI Node"
     },
@@ -292,26 +279,6 @@
         "executionMode": "branch",
         "installTools": { "golang": {} }
       }
-    },
-    {
-      "description": "divbast/pisati alone holds every release of outside code, npm packages included, for 3 days before Renovate proposes it, so a bad or pulled release has time to be found before pisati takes it. An update Renovate cannot date, such as a rebuilt digest on a registry that gives no timestamp, is not held. divbast's own releases, its actions and reusable workflows, Go modules and images, and DHI's index date never wait, as before. Security updates are not held either. Every other repository takes the newest release at once.",
-      "matchRepositories": ["divbast/pisati"],
-      "matchPackageNames": ["!divbast/**", "!github.com/divbast/**", "!ghcr.io/divbast/**"],
-      "matchDatasources": ["!custom.dhi-index"],
-      "minimumReleaseAge": "3 days",
-      "minimumReleaseAgeBehaviour": "timestamp-optional"
-    },
-    {
-      "description": "divbast/pisati's npm packages keep the exceptions that config:best-practices's npm hold, switched off above for every repository, had: a lock file maintenance, a replacement, a pin, a bump, a lockfile update and a rollback carry no release date, or are made by npm itself, so the 3 days above do not apply to them. Lock file maintenance would otherwise pass the age to npm as its --before date. The list is the one Renovate 45.44.1's security:minimumReleaseAgeNpm preset gives.",
-      "matchRepositories": ["divbast/pisati"],
-      "matchDatasources": ["npm"],
-      "matchUpdateTypes": ["lockFileMaintenance", "replacement", "pin", "bump", "lockfileUpdate", "rollback"],
-      "minimumReleaseAge": null
-    },
-    {
-      "description": "The merge queue tests every pull request on top of the latest main, so a pull request needs no rebase and rebuild each time main moves; only a conflict needs one. divbast/pisati keeps behind-base-branch until it has a queue.",
-      "matchRepositories": ["!divbast/pisati"],
-      "rebaseWhen": "conflicted"
     }
   ],
   "customDatasources": {
