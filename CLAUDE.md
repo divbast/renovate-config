@@ -75,12 +75,8 @@ adding to it, so one that sets it restates the list, and that copy does
 not follow a change made here. To keep one folder from updates, a
 repository prefers a `packageRules` entry with `matchFileNames` and
 `enabled: false`, which adds to the preset's rules; `ignorePaths` is for a
-file Renovate must not parse at all. Change the list here and check these
-with it:
-
-- `divbast/pisati`, `renovate.json`: adds `test/acceptance/**`, whose
-  replace of divbast/ci points at a checkout Renovate's clone lacks, and
-  `**/testdata/**`, and keeps `**/tests/**`, which this list dropped
+file Renovate must not parse at all. Before changing
+the list here, search the repositories for one that restates it.
 
 ## Workflows
 

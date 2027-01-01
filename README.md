@@ -17,12 +17,11 @@ copy of the same settings.
   GitHub Actions, configuration migration PRs, pinned dev dependencies and
   the dashboard list of abandoned dependencies. It switches off
   best-practices's 3 day hold on npm packages, with `ignorePresets`, so
-  there is no Renovate hold apart from divbast/pisati's. It lifts
+  there is no Renovate hold at all. It lifts
   Renovate's hourly and concurrent PR limits, so a repository with
   many pending updates is not held back, rebases a pull request only when
   it conflicts (the merge queue tests each one on the latest main, so being
-  behind is no reason to rebuild; `divbast/pisati` keeps rebasing on every
-  move of main until it has a queue), refreshes lock files on Mondays
+  behind is no reason to rebuild), refreshes lock files on Mondays
   and Tuesdays and adds those PRs to the merge queue by itself, and
   it carries four regex managers for build tools that no default manager
   reads in workflows: the BuildKit image (`image=moby/buildkit:v...@sha256:`),
@@ -30,14 +29,7 @@ copy of the same settings.
   the rehearsal registry (a `docker run ... registry:...@sha256:` line under
   a `# renovate: registry` marker) and `MISE_VERSION` (under a
   `# renovate: datasource=github-releases depName=jdx/mise` marker). It
-  takes every release at once, with no hold, apart from divbast/pisati,
-  which holds every release of outside code for 3 days before
-  proposing it, so a bad or pulled release has time to be found first. It
-  never holds divbast's own (`divbast/**`, `github.com/divbast/**` and
-  `ghcr.io/divbast/**`) or DHI's index date, and an update Renovate cannot
-  date, such as a rebuilt digest on a registry that gives no timestamp, is
-  not held. Renovate's warning that it went ahead without one is lowered to
-  info, which keeps it off the Dependency Dashboard. It looks up every mise
+  takes every release at once, with no hold. It looks up every mise
   `aqua:` tool by GitHub release, so a tag without a release, or whose
   assets are not uploaded yet, is never proposed; trivy keeps its Docker
   Hub lookup and jq its tag prefix. It opens a security update at once.
@@ -58,7 +50,6 @@ copy of the same settings.
   not hold the toolchain. A major keeps its own pull request. A
   repository's own upstream inputs, lock file maintenance and every group a
   later rule names, such as the DHI packages, are not part of these three.
-  `divbast/pisati` is not grouped yet.
 
   It also moves what an image's `apt.toml` names, wherever a repository
   has one, so it carries these for every repository, not only apps: the
